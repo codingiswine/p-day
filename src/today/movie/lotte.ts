@@ -8,7 +8,14 @@ const SEQ_TTL = 5 * 60 * 1000;
 export type Cinema = { id: string; name: string; lat: number; lng: number }; // id = "1|0004|9047"
 export type Movie = { code: string; name: string };
 export type LotteHome = { cinemas: Cinema[]; movies: Movie[]; dates: string[] };
-export type PlaySeq = { start: string; end: string; screen: string; seatsLeft: number; totalSeats: number };
+export type PlaySeq = {
+  start: string;
+  end: string;
+  screen: string;
+  seatsLeft: number;
+  totalSeats: number;
+  movie?: Movie; // 영화 코드를 비워 지점의 모든 영화를 받을 때 쓴다
+};
 
 type Fetch = typeof fetch;
 
@@ -70,6 +77,7 @@ export function getPlaySeqs(cinemaId: string, date: string, movieCode: string, f
         screen: s.ScreenNameKR,
         seatsLeft: Number(s.BookingSeatCount),
         totalSeats: Number(s.TotalSeatCount),
+        ...(movieCode ? {} : { movie: { code: String(s.RepresentationMovieCode), name: s.MovieNameKR } }),
       }))
       .sort((a: PlaySeq, b: PlaySeq) => a.start.localeCompare(b.start));
   });

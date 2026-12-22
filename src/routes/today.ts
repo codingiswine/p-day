@@ -5,6 +5,7 @@ import { geocode } from '../today/kakao';
 import { carRoute, walkRoute, transitRoutes, formatLeg, kakaoMapUrl } from '../today/tmap';
 import { getLotteHome, getPlaySeqs } from '../today/movie/lotte';
 import { searchMovie, Deps, Query, TodayResult } from '../today/movie/search';
+import { searchNow } from '../today/movie/now';
 
 // 크레딧이 없거나 키가 없어도 규칙으로 고르므로 LLM은 선택 사항이다.
 function defaultLlm() {
@@ -68,6 +69,22 @@ export function todayRouter(makeDeps: () => Deps = realDeps) {
       if (result.kind === 'fix') return res.render('today/prompt', { q, fix: result });
       if (result.kind === 'ok' && result.usage) console.log(`[today] llm tokens in=${result.usage.input} out=${result.usage.output}`);
       res.render('today/result', { q, result });
+    })
+  );
+
+  // 첫 화면 맨 위 "지금 볼 수 있는 영화!!". 위치만 쓴다.
+  r.get(
+    '/today/now',
+    asyncHandler(async (req, res) => {
+      const q = { movie: str(req.query.movie), day: str(req.query.day), time: str(req.query.time), place: str(req.query.place), lat: str(req.query.lat), lng: str(req.query.lng) };
+      try {
+        const result = await searchNow(q, makeDeps());
+        if (result.kind === 'fix') return res.render('today/prompt', { q, fix: { field: 'place', message: result.message } });
+        res.render('today/now', { q, result });
+      } catch (e) {
+        console.error(e);
+        res.status(502).render('today/result', { q, result: null });
+      }
     })
   );
 

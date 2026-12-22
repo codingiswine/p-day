@@ -14,6 +14,10 @@
   <a class="side" href="/movies">이전 버전</a>
 </header>
 <main class="ask">
+  <div class="now-cta">
+    <button class="primary" type="submit" form="ask" formaction="/today/now" data-now>지금 볼 수 있는 영화!!</button>
+    <span>위치만 채우면 가까운 극장에서 지금 출발해 볼 수 있는 영화 3편을 찾아요.</span>
+  </div>
   <h1>색칠된 칸을 눌러 바꿔 보세요</h1>
   <form id="ask" action="/today/movie" method="get" novalidate>
     <div class="sentence">
@@ -47,7 +51,7 @@
   </div>
   <% } %>
   <div class="actions">
-    <button class="primary" type="submit" form="ask">극장 찾기</button>
+    <button class="primary" type="submit" form="ask" data-find>극장 찾기</button>
     <button type="button" class="ghost place" id="use-location">
       <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="6"></circle><path d="M12 2v4M12 18v4M2 12h4M18 12h4"></path></svg>
       현재 위치로 채우기</button>

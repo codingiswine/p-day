@@ -1,0 +1,59 @@
+<%
+  function say(hhmm) {
+    var p = hhmm.split(':').map(Number), h = p[0] % 24, m = p[1];
+    return (h % 12 || 12) + '시' + (m ? ' ' + m + '분' : '');
+  }
+  function km(x) { return x < 1 ? Math.round(x * 1000) + 'm' : x.toFixed(1) + 'km'; }
+  function wait(min) { return min < 60 ? min + '분 뒤' : Math.floor(min / 60) + '시간' + (min % 60 ? ' ' + (min % 60) + '분' : '') + ' 뒤'; }
+  var back = new URLSearchParams({ movie: q.movie, day: q.day, time: q.time, place: q.place }).toString();
+%>
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>지금 볼 수 있는 영화 · P의 하루</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="/today.css">
+</head>
+<body>
+<div class="page">
+<header class="top">
+  <a class="brand" href="/">P의 하루</a>
+  <a class="side" href="/movies">이전 버전</a>
+</header>
+<main class="answer">
+  <div class="recap">
+    <p><span class="chip place"><%= q.place || '현재 위치' %></span> 근처에서 <span class="chip time">지금</span> 출발하면</p>
+    <a href="/?<%= back %>">위치 바꾸기</a>
+  </div>
+
+<% if (result.picks.length === 0) { %>
+  <section class="best">
+    <h1>오늘은 지금 출발해서<br>볼 수 있는 회차가 없어요</h1>
+    <p>가까운 롯데시네마의 오늘 상영이 끝났거나 남은 좌석이 없어요. 날짜를 정해서 찾아보세요.</p>
+    <div class="actions"><a class="primary" href="/?<%= back %>">날짜 정해서 찾기</a></div>
+  </section>
+<% } else { %>
+  <section class="best">
+    <h1>지금 출발하면<br>볼 수 있는 영화예요</h1>
+    <p>가까운 극장부터, 지금 출발해서 시작 전에 도착할 수 있는 회차만 골랐어요. 이동 시간은 거리로 어림한 값이에요.</p>
+  </section>
+  <ol class="now-list">
+    <% result.picks.forEach(function (p) { %>
+    <li>
+      <div>
+        <h2><span class="chip movie"><%= p.movie.name %></span></h2>
+        <p>롯데시네마 <%= p.theater.name %> · <span class="chip time"><%= say(p.start) %> 시작 (<%= wait(p.inMinutes) %>)</span></p>
+        <p class="sub"><%= p.travel.mode === 'walk' ? '걸어서' : '차로' %> 약 <%= p.travel.minutes %>분 (<%= km(p.theater.km) %>) · 남은 좌석 <%= p.seatsLeft %>석</p>
+      </div>
+      <a class="primary" href="<%= p.bookingUrl %>" target="_blank" rel="noopener">좌석 고르기</a>
+    </li>
+    <% }) %>
+  </ol>
+  <p class="sub">좌석 선택과 결제는 롯데시네마 사이트에서 해요. 영화가 미리 골라져 있으니 극장과 시간을 한 번 더 눌러 주세요.</p>
+<% } %>
+</main>
+</div>
+</body>
+</html>

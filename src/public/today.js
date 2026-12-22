@@ -32,7 +32,8 @@
     });
 
     form.addEventListener('submit', function (e) {
-      var empty = ['movie', 'day', 'time', 'place'].filter(function (n) {
+      var nowMode = e.submitter && e.submitter.hasAttribute('data-now');
+      var empty = (nowMode ? ['place'] : ['movie', 'day', 'time', 'place']).filter(function (n) {
         return !form.elements[n].value.trim() && !(n === 'place' && lat.value);
       });
       ['movie', 'day', 'time', 'place'].forEach(function (n) { form.elements[n].removeAttribute('aria-invalid'); });
@@ -44,10 +45,10 @@
         status.textContent = el.getAttribute('aria-label') + ' 칸을 채워 주세요.';
         return;
       }
-      var btn = document.querySelector('button[form="ask"]');
+      var btn = e.submitter || document.querySelector('button[data-find]');
       btn.disabled = true;
       btn.textContent = '찾는 중…';
-      status.textContent = '가까운 극장의 시간표를 확인하고 있어요.';
+      status.textContent = nowMode ? '지금 출발해서 볼 수 있는 영화를 찾고 있어요.' : '가까운 극장의 시간표를 확인하고 있어요.';
     });
 
     document.querySelectorAll('[data-fill-movie]').forEach(function (b) {

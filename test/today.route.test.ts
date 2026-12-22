@@ -69,3 +69,33 @@ describe('P의 하루 화면', () => {
     expect(r.status).toBe(400);
   });
 });
+
+describe('지금 볼 수 있는 영화', () => {
+  const nowDeps = () =>
+    deps({
+      now: new Date(2026, 11, 22, 13, 0),
+      seqs: async (_id, _d, code) =>
+        code === ''
+          ? [{ start: '13:30', end: '15:30', screen: '3관', seatsLeft: 12, totalSeats: 40, movie: { code: '88', name: '가짜 영화' } }]
+          : [],
+    });
+
+  it('첫 화면 맨 위에 버튼', async () => {
+    const r = await request(app(() => deps())).get('/');
+    expect(r.text).toMatch(/formaction="\/today\/now"[^>]*>지금 볼 수 있는 영화!!/);
+    expect(r.text.indexOf('지금 볼 수 있는 영화!!')).toBeLessThan(r.text.indexOf('색칠된 칸을 눌러'));
+  });
+
+  it('추천 목록과 롯데 링크', async () => {
+    const r = await request(app(nowDeps)).get('/today/now').query({ place: '충장로' });
+    expect(r.status).toBe(200);
+    expect(r.text).toContain('가짜 영화');
+    expect(r.text).toContain('1시 30분 시작 (30분 뒤)');
+    expect(r.text).toContain('movieCd=88');
+  });
+
+  it('위치가 없으면 입력 화면에 위치 칸 표시', async () => {
+    const r = await request(app(nowDeps)).get('/today/now').query({ place: '' });
+    expect(r.text).toMatch(/name="place"[^>]*aria-invalid="true"/);
+  });
+});

@@ -54,6 +54,14 @@ const fits = (s: PlaySeq, t: TimeRange, notBefore: number) => {
   return s.seatsLeft > 0 && m >= Math.max(t.from, notBefore) && (t.to === undefined || m <= t.to);
 };
 
+export const PLACE_NOT_FOUND = '그 위치를 찾지 못했어요. 동네 이름이나 건물 이름으로 적어 주세요.';
+
+// 현재 위치 좌표가 있으면 그대로, 없으면 위치 글자를 카카오로 바꾼다.
+export async function resolveFrom(q: Pick<Query, 'place' | 'lat' | 'lng'>, deps: Pick<Deps, 'geocode'>): Promise<Point | null> {
+  if (q.lat && q.lng && Number.isFinite(+q.lat) && Number.isFinite(+q.lng)) return { lat: +q.lat, lng: +q.lng };
+  return deps.geocode(q.place);
+}
+
 export async function searchMovie(q: Query, deps: Deps): Promise<TodayResult> {
   const now = deps.now ?? new Date();
   const fix = (field: Field, message: string, options?: string[]): TodayResult => ({ kind: 'fix', field, message, options });
@@ -81,14 +89,8 @@ export async function searchMovie(q: Query, deps: Deps): Promise<TodayResult> {
   }
   const movie = m.movie;
 
-  let from: Point;
-  if (q.lat && q.lng && Number.isFinite(+q.lat) && Number.isFinite(+q.lng)) {
-    from = { lat: +q.lat, lng: +q.lng };
-  } else {
-    const p = await deps.geocode(q.place);
-    if (!p) return fix('place', '그 위치를 찾지 못했어요. 동네 이름이나 건물 이름으로 적어 주세요.');
-    from = p;
-  }
+  const from = await resolveFrom(q, deps);
+  if (!from) return fix('place', PLACE_NOT_FOUND);
 
   const near = home.cinemas
     .map((c) => ({ c, km: haversineKm(from, c) }))
