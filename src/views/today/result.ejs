@@ -1,0 +1,110 @@
+<%
+  // "19:10" → "7시 10분", 자정 넘긴 "24:30" → "12시 30분"
+  function say(hhmm) {
+    var p = hhmm.split(':').map(Number), h = p[0] % 24, m = p[1];
+    return (h % 12 || 12) + '시' + (m ? ' ' + m + '분' : '');
+  }
+  function minus(hhmm, min) {
+    var p = hhmm.split(':').map(Number), t = p[0] * 60 + p[1] - min;
+    return String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0');
+  }
+  function km(x) { return x < 1 ? Math.round(x * 1000) + 'm' : x.toFixed(1) + 'km'; }
+  var range = /~|부터/.test(q.time);
+  var query = new URLSearchParams({ movie: q.movie, day: q.day, time: q.time, place: q.place }).toString();
+%>
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>P의 하루</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="/today.css">
+</head>
+<body>
+<div class="page">
+<header class="top">
+  <a class="brand" href="/">P의 하루</a>
+  <a class="side" href="/movies">이전 버전</a>
+</header>
+<main class="answer">
+  <div class="recap">
+    <p><span class="chip movie"><%= result && result.movie ? result.movie.name : q.movie %></span> 영화를 <span class="chip time"><%= q.day %> <%= q.time %></span> <%= range ? '사이에' : '이후에' %> <span class="chip place"><%= q.place || '현재 위치' %></span> 근처에서</p>
+    <a href="/?<%= query %>">문장 고치기</a>
+  </div>
+
+<% if (!result) { %>
+  <section class="best">
+    <h1>극장 정보를<br>불러오지 못했어요</h1>
+    <p>롯데시네마나 위치 서비스가 잠시 응답하지 않아요. 잠시 뒤 다시 시도해 주세요.</p>
+    <div class="actions">
+      <a class="primary" href="">다시 시도</a>
+      <a class="ghost" href="https://www.lottecinema.co.kr/NLCHS/Ticketing" target="_blank" rel="noopener">롯데시네마 예매 페이지</a>
+    </div>
+  </section>
+
+<% } else if (result.kind === 'none') { %>
+  <section class="best">
+    <h1>그 시간엔<br>볼 수 있는 회차가 없어요</h1>
+    <% if (result.nearest) { %>
+    <p>가장 가까운 시간은 롯데시네마 <%= result.nearest.name %>(<%= km(result.nearest.km) %>)의 <%= say(result.nearest.start) %>이에요. 남은 좌석은 <%= result.nearest.seatsLeft %>석이에요. 시간이나 위치를 바꿔 보세요.</p>
+    <div class="actions">
+      <a class="primary" href="<%= result.bookingUrl %>" target="_blank" rel="noopener"><%= say(result.nearest.start) %> 좌석 고르기</a>
+      <a class="ghost" href="/?<%= query %>">문장 고치기</a>
+    </div>
+    <% } else { %>
+    <p>20km 안에 이 영화를 상영하는 롯데시네마가 없어요. 위치를 바꿔 보세요.</p>
+    <div class="actions"><a class="primary" href="/?<%= query %>">문장 고치기</a></div>
+    <% } %>
+  </section>
+
+<% } else { var b = result.best;
+     var walkOk = b.walk && b.walk.minutes <= 20;
+     var travel = walkOk ? b.walk.minutes : (b.car ? b.car.minutes : null);
+%>
+  <section class="best">
+    <h1>롯데시네마 <%= b.name %>에서<br><%= say(b.start) %>에 보세요</h1>
+    <p>
+      <%= b.reason %>
+      <% if (walkOk) { %>걸어서 <%= b.walk.minutes %>분이면 도착해요.<% } else if (b.car) { %>차로 <%= b.car.minutes %>분 걸려요<% if (b.car.taxiFare) { %>(택시 약 <%= b.car.taxiFare.toLocaleString('ko-KR') %>원)<% } %>.<% } else { %>여기서 <%= km(b.km) %> 떨어져 있어요.<% } %>
+      <% if (travel !== null) { %><%= say(minus(b.start, travel + 10)) %>에 출발하면 영화 시작 10분 전에 도착해요.<% } %>
+      남은 좌석은 <%= b.seatsLeft %>석이에요.
+    </p>
+    <div class="actions">
+      <a class="primary" href="<%= result.bookingUrl %>" target="_blank" rel="noopener"><%= say(b.start) %> 좌석 고르기</a>
+      <button type="button" class="ghost" id="show-way"
+        data-name="롯데시네마 <%= b.name %>" data-flat="<%= result.from.lat %>" data-flng="<%= result.from.lng %>" data-tlat="<%= b.lat %>" data-tlng="<%= b.lng %>"
+        aria-expanded="false" aria-controls="way">가는 길 보기</button>
+    </div>
+    <p class="sub">좌석 선택과 결제는 롯데시네마 사이트에서 해요. 영화가 미리 골라져 있으니 극장과 시간을 한 번 더 눌러 주세요.</p>
+    <div class="way" id="way" hidden>
+      <div class="tabs" role="tablist">
+        <button type="button" role="tab" data-mode="transit" aria-selected="true">대중교통</button>
+        <button type="button" role="tab" data-mode="car" aria-selected="false">자동차</button>
+        <button type="button" role="tab" data-mode="walk" aria-selected="false">도보</button>
+      </div>
+      <div id="way-body" role="tabpanel" aria-live="polite"><p class="sub">길을 찾고 있어요…</p></div>
+    </div>
+  </section>
+
+  <% if (result.others.length) { %>
+  <section class="others">
+    <h2>다른 시간과 극장도 있어요</h2>
+    <% result.others.forEach(function (o, i) { %>
+    <details <%= i === 0 ? 'open' : '' %>>
+      <summary>롯데시네마 <%= o.name %>, <%= km(o.km) %></summary>
+      <div class="times">
+        <% o.showings.forEach(function (s) { %>
+        <a class="showing" href="<%= result.bookingUrl %>" target="_blank" rel="noopener"><%= s.start %>, <%= s.seatsLeft %>석 남음</a>
+        <% }) %>
+      </div>
+    </details>
+    <% }) %>
+  </section>
+  <% } %>
+<% } %>
+</main>
+</div>
+<script src="/today.js"></script>
+</body>
+</html>

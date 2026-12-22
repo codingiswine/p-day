@@ -6,6 +6,7 @@ import { authRouter } from './routes/auth';
 import { moviesRouter } from './routes/movies';
 import { bookingsRouter } from './routes/bookings';
 import { agentRouter } from './routes/agent';
+import { todayRouter } from './routes/today';
 
 export const app = express();
 
@@ -36,7 +37,8 @@ app.use((req, res, next) => {
   next();
 });
 
-app.get('/', (_req, res) => res.redirect('/movies'));
+// 첫 화면은 P의 하루. 이전 버전(가상 극장 예매)은 /movies부터 그대로 둔다.
+app.use(todayRouter());
 app.get('/support', (_req, res) => res.render('support'));
 app.use(authRouter);
 app.use(moviesRouter);
