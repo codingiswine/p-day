@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1안 입력 화면</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap">
+<style>
+body{margin:0;background:#fff}
+a{color:#22262b}a:hover{color:#000}
+input,button{font-family:inherit}
+:focus-visible{outline:3px solid #22262b;outline-offset:3px}
+</style>
+</head>
+<body>
+<div style="min-height: 820px; box-sizing: border-box; background: #ffffff; color: #22262b; font-family: 'IBM Plex Sans KR', sans-serif; display: flex; flex-direction: column">
+<header style="display: flex; justify-content: space-between; align-items: center; padding: 16px 32px">
+<a href="prompt.html" style="font-size: 17px; font-weight: 600; text-decoration: none; padding: 10px 0">오늘극장</a>
+<a href="#" style="font-size: 15px; text-decoration: none; padding: 12px 0">내 예매</a>
+</header>
+<main style="flex: 1; width: 100%; max-width: 1040px; box-sizing: border-box; margin: 0 auto; padding: 72px 32px 64px; display: flex; flex-direction: column; justify-content: center; gap: 48px">
+<h1 style="margin: 0; font-size: 18px; font-weight: 500; color: #5b626b">색칠된 칸을 눌러 바꿔 보세요</h1>
+<div style="font-size: clamp(28px, 4.4vw, 54px); font-weight: 500; line-height: 1.75; letter-spacing: -0.03em">
+<div style="display: flex; flex-wrap: wrap; align-items: center; column-gap: 14px">
+<input aria-label="영화 이름" name="movie" value="달빛 정류장" style="font-size: inherit; font-weight: 600; letter-spacing: inherit; color: #7a2445; background: #fbe1ea; border: 0; border-radius: 10px; padding: 2px 16px; width: 6.4em; max-width: 100%; box-sizing: border-box">
+<span>영화를</span>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; column-gap: 14px">
+<input aria-label="날짜" name="day" value="오늘" style="font-size: inherit; font-weight: 600; letter-spacing: inherit; color: #1c4a78; background: #dcebfa; border: 0; border-radius: 10px; padding: 2px 16px; width: 2.9em; max-width: 100%; box-sizing: border-box">
+<input aria-label="시간" name="time" value="저녁 7시" style="font-size: inherit; font-weight: 600; letter-spacing: inherit; color: #1c4a78; background: #dcebfa; border: 0; border-radius: 10px; padding: 2px 16px; width: 4.6em; max-width: 100%; box-sizing: border-box">
+<span>이후에</span>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; column-gap: 14px">
+<input aria-label="지금 위치" name="place" value="서울 성수동" style="font-size: inherit; font-weight: 600; letter-spacing: inherit; color: #1f5638; background: #dcf1e4; border: 0; border-radius: 10px; padding: 2px 16px; width: 6.4em; max-width: 100%; box-sizing: border-box">
+<span>근처에서 볼래요.</span>
+</div>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center">
+<a href="result.html" style="background: #22262b; color: #ffffff; font-size: 18px; font-weight: 600; text-decoration: none; border-radius: 10px; padding: 15px 28px">극장 찾기</a>
+<button type="button" id="use-location" style="display: flex; align-items: center; gap: 8px; background: none; border: 0; color: #1f5638; font-size: 16px; font-weight: 500; padding: 14px 16px; border-radius: 10px; cursor: pointer">
+<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="6"></circle><path d="M12 2v4M12 18v4M2 12h4M18 12h4"></path></svg>
+현재 위치로 채우기</button>
+</div>
+</main>
+</div>
+<script>
+// 모양 확인용입니다. 실제 서비스에서는 브라우저 위치 권한을 요청하세요.
+document.getElementById('use-location').addEventListener('click', () => {
+  document.querySelector('input[name="place"]').value = '지금 내 위치';
+});
+</script>
+</body>
+</html>

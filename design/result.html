@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1안 추천 화면</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap">
+<style>
+body{margin:0;background:#fff}
+a{color:#22262b}a:hover{color:#000}
+button{font-family:inherit}
+summary{cursor:pointer}
+:focus-visible{outline:3px solid #22262b;outline-offset:3px}
+</style>
+</head>
+<body>
+<div style="min-height: 820px; box-sizing: border-box; background: #ffffff; color: #22262b; font-family: 'IBM Plex Sans KR', sans-serif">
+<header style="display: flex; justify-content: space-between; align-items: center; padding: 16px 32px">
+<a href="prompt.html" style="font-size: 17px; font-weight: 600; text-decoration: none; padding: 10px 0">오늘극장</a>
+<a href="#" style="font-size: 15px; text-decoration: none; padding: 12px 0">내 예매</a>
+</header>
+<main style="max-width: 800px; box-sizing: border-box; margin: 0 auto; padding: 28px 32px 64px; display: flex; flex-direction: column; gap: 36px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 24px">
+<p style="margin: 0; font-size: 17px; line-height: 2"><span style="background: #fbe1ea; color: #7a2445; font-weight: 600; border-radius: 6px; padding: 3px 8px">달빛 정류장</span> 영화를 <span style="background: #dcebfa; color: #1c4a78; font-weight: 600; border-radius: 6px; padding: 3px 8px">오늘 저녁 7시</span> 이후에 <span style="background: #dcf1e4; color: #1f5638; font-weight: 600; border-radius: 6px; padding: 3px 8px">서울 성수동</span> 근처에서</p>
+<a href="prompt.html" style="font-size: 15px; padding: 11px 0">문장 고치기</a>
+</div>
+<section style="display: flex; flex-direction: column; gap: 20px">
+<h1 style="margin: 0; font-size: clamp(30px, 4vw, 44px); font-weight: 600; line-height: 1.35; letter-spacing: -0.03em">서울숲 시네마에서<br>7시 10분에 보세요</h1>
+<p style="margin: 0; font-size: 18px; line-height: 1.75; color: #434a53; max-width: 36em">걸어서 12분이면 도착해요. 6시 48분에 출발하면 영화 시작 10분 전에 자리에 앉을 수 있어요. 남은 좌석은 42석이에요.</p>
+<div style="display: flex; flex-wrap: wrap; gap: 12px">
+<button type="button" style="background: #22262b; color: #ffffff; border: 0; border-radius: 10px; font-size: 17px; font-weight: 600; padding: 15px 26px; cursor: pointer">7시 10분 좌석 고르기</button>
+<button type="button" style="background: none; color: #22262b; border: 0; border-radius: 10px; font-size: 16px; font-weight: 500; padding: 14px 16px; cursor: pointer">가는 길 보기</button>
+</div>
+</section>
+<section>
+<h2 style="margin: 0 0 8px; font-size: 20px; font-weight: 600">다른 극장도 있어요</h2>
+<details open style="border-top: 1px solid #e3e6e9; padding: 4px 0">
+<summary style="font-size: 17px; font-weight: 500; padding: 13px 0">뚝섬 극장, 지하철로 14분</summary>
+<div style="padding: 0 0 16px 20px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px">
+<button type="button" style="background: #dcebfa; color: #1c4a78; border: 0; border-radius: 8px; font-size: 16px; font-weight: 600; padding: 11px 16px; cursor: pointer">19:30, 18석 남음</button>
+<button type="button" style="background: #dcebfa; color: #1c4a78; border: 0; border-radius: 8px; font-size: 16px; font-weight: 600; padding: 11px 16px; cursor: pointer">21:45, 63석 남음</button>
+</div>
+</details>
+<details style="border-top: 1px solid #e3e6e9; padding: 4px 0">
+<summary style="font-size: 17px; font-weight: 500; padding: 13px 0">건대 영화관, 지하철로 19분</summary>
+<div style="padding: 0 0 16px 20px">
+<button type="button" style="background: #dcebfa; color: #1c4a78; border: 0; border-radius: 8px; font-size: 16px; font-weight: 600; padding: 11px 16px; cursor: pointer">19:50, 76석 남음</button>
+</div>
+</details>
+<details style="border-top: 1px solid #e3e6e9; border-bottom: 1px solid #e3e6e9; padding: 4px 0">
+<summary style="font-size: 17px; font-weight: 500; padding: 13px 0">왕십리 시네마, 버스로 24분</summary>
+<div style="padding: 0 0 16px 20px">
+<button type="button" style="background: #dcebfa; color: #1c4a78; border: 0; border-radius: 8px; font-size: 16px; font-weight: 600; padding: 11px 16px; cursor: pointer">20:20, 9석 남음</button>
+</div>
+</details>
+</section>
+</main>
+</div>
+</body>
+</html>
