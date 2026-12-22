@@ -38,9 +38,9 @@ describe('P의 하루 화면', () => {
   it('추천: 극장·회차·이유·롯데 링크(새 탭)', async () => {
     const r = await request(app(() => deps())).get('/today/movie').query({ movie: '듄3', day: '오늘', time: '저녁 7시', place: '충장로' });
     expect(r.status).toBe(200);
-    expect(r.text).toContain('롯데시네마 충장로에서<br>7시 20분에 보세요');
+    expect(r.text).toContain('롯데시네마 충장로에서<br>저녁 7시 20분에 보세요');
     expect(r.text).toContain('걸어서 4분이면 도착해요.');
-    expect(r.text).toContain('7시 6분에 출발하면');
+    expect(r.text).toContain('저녁 7시 6분에 출발하면');
     expect(r.text).toContain('href="https://www.lottecinema.co.kr/NLCHS/Ticketing?movieCd=77');
     expect(r.text).toContain('target="_blank" rel="noopener"');
   });
@@ -90,7 +90,7 @@ describe('지금 볼 수 있는 영화', () => {
     const r = await request(app(nowDeps)).get('/today/now').query({ place: '충장로' });
     expect(r.status).toBe(200);
     expect(r.text).toContain('가짜 영화');
-    expect(r.text).toContain('1시 30분 시작 (30분 뒤)');
+    expect(r.text).toContain('오후 1시 30분 시작 (30분 뒤)');
     expect(r.text).toContain('movieCd=88');
   });
 

@@ -1,8 +1,9 @@
 <%
-  // "19:10" → "7시 10분", 자정 넘긴 "24:30" → "12시 30분"
+  // "19:10" → "저녁 7시 10분", 자정 넘긴 "24:30" → "야간 12시 30분"
   function say(hhmm) {
     var p = hhmm.split(':').map(Number), h = p[0] % 24, m = p[1];
-    return (h % 12 || 12) + '시' + (m ? ' ' + m + '분' : '');
+    var part = h >= 22 || h < 5 ? '야간' : h >= 18 ? '저녁' : h >= 12 ? '오후' : '오전';
+    return part + ' ' + (h % 12 || 12) + '시' + (m ? ' ' + m + '분' : '');
   }
   function minus(hhmm, min) {
     var p = hhmm.split(':').map(Number), t = p[0] * 60 + p[1] - min;
