@@ -59,6 +59,14 @@ app.use((req, res, next) => {
 // 첫 화면은 P의 하루. 이전 버전(가상 극장 예매)은 /movies부터 그대로 둔다.
 app.use(todayRouter());
 app.get('/support', (_req, res) => res.render('support'));
+// 아이디·비밀번호 찾기는 실제 본인인증 없이 휴대폰 번호만 맞으면 통과하는 모의 흐름이라,
+// 배포 환경에서 열어 두면 아이디와 번호를 아는 사람 누구나 비밀번호를 바꿀 수 있다(계정 탈취).
+// ponytail: 배포에서는 닫아 둔다. 본인인증(SMS·이메일 링크)이나 소셜 로그인을 붙이면 다시 연다.
+if (process.env.NODE_ENV === 'production') {
+  app.use(['/find-id', '/find-password'], (_req, res) => {
+    res.status(404).render('error', { status: 404, message: '페이지를 찾을 수 없습니다.' });
+  });
+}
 // 로그인·가입·계정 찾기: 대입 공격과 계정 대량 생성을 IP 단위로 늦춘다.
 app.post(['/login', '/signup', '/find-id/verify', '/find-password/verify', '/find-password/reset'], perIp(Number(process.env.AUTH_PER_MIN) || 10));
 app.use(authRouter);
