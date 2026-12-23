@@ -58,7 +58,8 @@ export const PLACE_NOT_FOUND = '그 위치를 찾지 못했어요. 동네 이름
 
 // 현재 위치 좌표가 있으면 그대로, 없으면 위치 글자를 카카오로 바꾼다.
 export async function resolveFrom(q: Pick<Query, 'place' | 'lat' | 'lng'>, deps: Pick<Deps, 'geocode'>): Promise<Point | null> {
-  if (q.lat && q.lng && Number.isFinite(+q.lat) && Number.isFinite(+q.lng)) return { lat: +q.lat, lng: +q.lng };
+  const [lat, lng] = [Number(q.lat), Number(q.lng)];
+  if (q.lat && q.lng && Math.abs(lat) <= 90 && Math.abs(lng) <= 180) return { lat, lng };
   return deps.geocode(q.place);
 }
 
@@ -124,7 +125,8 @@ export async function searchMovie(q: Query, deps: Deps): Promise<TodayResult> {
   }
 
   const cands: { t: Theater; s: PlaySeq }[] = matched.flatMap((x) => x.seqs.slice(0, PER_THEATER).map((s) => ({ t: x.t, s })));
-  const wish = `${q.day} ${q.time}${time.to === undefined ? ' 이후' : ''} (${fmt(time.from)}${time.to !== undefined ? `~${fmt(time.to)}` : ' 이후'})`;
+  // 사용자가 쓴 글자는 넣지 않고 해석한 값만 넘긴다(프롬프트 인젝션 차단).
+  const wish = `${date} ${fmt(time.from)}${time.to !== undefined ? `~${fmt(time.to)}` : ' 이후'}`;
   const pick = await pickBest(
     cands.map(({ t, s }): Candidate => ({ place: t.name, km: t.km, start: s.start, seatsLeft: s.seatsLeft, totalSeats: s.totalSeats })),
     wish,

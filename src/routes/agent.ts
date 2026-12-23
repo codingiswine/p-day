@@ -1,5 +1,6 @@
 import { Router, Request, Response, NextFunction } from 'express';
 import { asyncHandler } from '../middleware/asyncHandler';
+import { perIp, dailyCap, hitLimit } from '../middleware/rateLimit';
 import { runStep } from '../agent/loop';
 import { BROWSER_ACTION_NAMES } from '../agent/tools';
 import { openaiLlm } from '../agent/llm';
@@ -19,15 +20,11 @@ export const agentConfig: { llm?: Llm } = {};
 const MAX_MESSAGE = 500;
 // 화면 조작형이라 행동마다 관찰 요청이 한 번씩 온다(예매 한 번에 수십 회). 메시지 수가 아니라 요청 수 기준.
 const PER_MINUTE = 90;
-const hits = new Map<number, number[]>();
-// ponytail: 프로세스 메모리 기반 제한. 서버를 여러 대로 늘리면 Redis 등 공유 저장소로 옮긴다.
-function limited(userId: number) {
-  const now = Date.now();
-  const recent = (hits.get(userId) ?? []).filter((t) => now - t < 60_000);
-  recent.push(now);
-  hits.set(userId, recent);
-  return recent.length > PER_MINUTE;
-}
+const perUser = hitLimit(PER_MINUTE, 60_000);
+const limited = (userId: number) => perUser(String(userId));
+// 계정을 여러 개 만들어 사용자별 제한을 피해도, IP별 제한과 하루 전체 상한에 걸린다.
+const ipLimit = perIp(PER_MINUTE);
+const agentCap = dailyCap(Number(process.env.AGENT_DAILY_CAP) || 3000);
 
 function apiLogin(req: Request, res: Response, next: NextFunction) {
   if (!req.session.userId) return res.status(401).json({ error: '로그인이 필요합니다.' });
@@ -62,9 +59,10 @@ agentRouter.post('/api/agent/reset', apiLogin, (req, res) => {
 agentRouter.post(
   '/api/agent/step',
   apiLogin,
+  ipLimit,
   asyncHandler(async (req, res) => {
     const userId = req.session.userId!;
-    if (limited(userId)) return res.status(429).json({ error: '요청이 많습니다. 잠시 후 다시 시도해 주세요.' });
+    if (limited(userId) || !agentCap()) return res.status(429).json({ error: '요청이 많습니다. 잠시 후 다시 시도해 주세요.' });
 
     const { message, observation, path, snapshot } = req.body ?? {};
     if (typeof path !== 'string' || !path.startsWith('/')) return res.status(400).json({ error: 'path가 필요합니다.' });
