@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 
 from pday.clients.tmap import CarRoute, WalkRoute
 from pday.main import create_app
-from pday.models import Cinema, LotteHome, Movie, Place, PlaySeq
+from pday.models import Ambiguous, Cinema, LotteHome, Movie, Place, PlaySeq
 from tests.fakes import fake_deps
 
 HOME = LotteHome((Cinema("1|1|1", "충장로", 35.148, 126.915),), (Movie("77", "듄: 파트 3"),), ("2026-12-22",))
@@ -173,3 +173,13 @@ def test_route_name_comes_from_cinema_list():
     assert body["walk"] == {"minutes": 4, "km": 0.3}
     assert body["car"] == {"minutes": 3, "km": 0.5, "taxiFare": 4800}
     assert quote("롯데시네마 충장로") in body["kakaoUrl"] and "script" not in body["kakaoUrl"]
+
+
+def test_ambiguous_place_shows_region_buttons_for_slots_and_lazy_mode():
+    places = {**PLACES, "충장로": Ambiguous(("경기 고양시 덕양구 충장로", "전남광주통합특별시 동구 충장로"))}
+    c = client(fake_deps(HOME, seqs=seqs, places=places, now=NOW))
+    r = c.get("/today/movie", params=Q)
+    assert "어느 충장로인가요?" in r.text
+    assert 'data-fill="place" data-value="전남광주통합특별시 동구 충장로"' in r.text
+    r = c.get("/today/now", params={"place": "충장로"})
+    assert 'data-fill="now" data-value="경기 고양시 덕양구 충장로"' in r.text

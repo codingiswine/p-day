@@ -6,7 +6,8 @@ from .deps import Deps
 from .geo import haversine_km, round_half_up
 from .models import Point
 from .rules import Show
-from .search import NEED_PLACE, PLACE_NOT_FOUND, Fix, coords
+from .models import Ambiguous
+from .search import NEED_PLACE, PLACE_NOT_FOUND, Fix, coords, which_place
 from .when import to_min
 
 THEATERS = 3
@@ -44,6 +45,8 @@ async def search_now(place: str, lat: str, lng: str, deps: Deps) -> Fix | NowPic
         p = await deps.geocode(place.strip())
         if p is None:
             return Fix("place", PLACE_NOT_FOUND)
+        if isinstance(p, Ambiguous):
+            return which_place(place.strip(), p)
         origin = Point(p.lat, p.lng)
 
     now = deps.now()

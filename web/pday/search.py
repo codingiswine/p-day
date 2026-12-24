@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from .deps import Deps
 from .geo import haversine_km
 from .match import match_movie
-from .models import Movie, Point
+from .models import Ambiguous, Movie, Point
 from .rules import COUNT, Show, pick, take
 from .when import TimeRange, hhmm, parse_day, parse_time
 
@@ -16,6 +16,10 @@ MAX_COMBOS = 4  # 날짜 × 장소 조합 상한
 REST_OF_DAY = 30 * 60  # 자정을 넘긴 "25:10" 회차까지
 NEED_PLACE = "위치를 적거나 현재 위치로 채워 주세요."
 PLACE_NOT_FOUND = "그 위치를 찾지 못했어요. 동네 이름이나 건물 이름으로 적어 주세요."
+
+
+def which_place(text: str, a: Ambiguous) -> "Fix":
+    return Fix("place", f"같은 이름이 여러 지역에 있어요. 어느 {text}인가요? 목록에 없으면 \"광주 충장로\"처럼 지역 이름을 붙여 적어 주세요.", a.options)
 
 
 @dataclass(frozen=True)
@@ -106,6 +110,9 @@ async def find(ask: Ask, deps: Deps) -> Fix | Found:
         origins = [ask.origin]
     else:
         found = await asyncio.gather(*(deps.geocode(t) for t in ask.places))
+        for t, p in zip(ask.places, found):
+            if isinstance(p, Ambiguous):
+                return which_place(t, p)
         origins = [Point(p.lat, p.lng) for p in found if p]
     if not origins:
         return Fix("place", PLACE_NOT_FOUND)

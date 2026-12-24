@@ -108,10 +108,18 @@
       status.textContent = '가까운 극장의 시간표를 확인하고 있어요.';
     });
 
-    document.querySelectorAll('[data-fill-movie]').forEach(function (b) {
-      b.addEventListener('click', function () { form.elements.movie.value = b.dataset.fillMovie; form.requestSubmit(); });
-    });
   }
+
+  // 되묻기 후보 버튼: 고른 값을 그 칸에 넣고 다시 찾는다.
+  document.querySelectorAll('[data-fill]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var target = b.dataset.fill === 'now' ? now : form;
+      var name = b.dataset.fill === 'now' ? 'place' : b.dataset.fill;
+      target.elements[name].value = b.dataset.value;
+      if (name === 'place') { target.elements.lat.value = ''; target.elements.lng.value = ''; }
+      target.requestSubmit();
+    });
+  });
 
   // 추천 화면: 카드마다 가는 길 보기
   var esc = function (s) { var d = document.createElement('div'); d.textContent = String(s); return d.innerHTML; };

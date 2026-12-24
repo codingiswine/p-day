@@ -113,7 +113,7 @@ def create_app(make_deps: Callable[[], Deps] | None = None, llm: Llm | None = No
             return page(request, "result.html", 502, q=q, result=None)
         if isinstance(result, Fix):
             # 버튼 옆 위치 칸에 표시한다.
-            return prompt(request, q, Fix("now", result.message))
+            return prompt(request, q, Fix("now", result.message, result.options))
         return page(request, "now.html", q=q, pick=result)
 
     # 문장 입력. LLM은 문장을 칸 값으로 바꾸는 데만 한 번 쓴다. 문장과 좌표는 로그에 남기지 않는다.

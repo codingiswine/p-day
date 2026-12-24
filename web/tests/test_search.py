@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from pday.models import Cinema, LotteHome, Movie, Place, PlaySeq, Point
+from pday.models import Ambiguous, Cinema, LotteHome, Movie, Place, PlaySeq, Point
 from pday.search import PLACE_NOT_FOUND, Ask, Fix, Found, Query, find, search_form
 from pday.when import TimeRange
 from tests.fakes import fake_deps
@@ -18,6 +18,7 @@ PLACES = {
     "건대": Place("건대입구역", 37.5405, 127.0695),
     "서면": Place("서면역", 35.1578, 129.0597),
     "제주": Place("제주", 33.5, 126.5),
+    "충장로": Ambiguous(("경기 고양시 덕양구 충장로", "전남광주통합특별시 동구 충장로")),
 }
 M = {m.code: m for m in MOVIES}
 
@@ -112,3 +113,9 @@ async def test_cinema_error_is_skipped():
         raise RuntimeError("down")
     r = await search_form(q(), fake_deps(HOME, seqs=broken, places=PLACES, now=datetime(2026, 12, 22, 9, 0)))
     assert r.picks == ()
+
+
+async def test_ambiguous_place_asks_which_region():
+    assert await search_form(q(place="충장로"), deps()) == Fix(
+        "place", "같은 이름이 여러 지역에 있어요. 어느 충장로인가요? 목록에 없으면 \"광주 충장로\"처럼 지역 이름을 붙여 적어 주세요.",
+        ("경기 고양시 덕양구 충장로", "전남광주통합특별시 동구 충장로"))

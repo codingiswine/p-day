@@ -15,7 +15,16 @@
     <input type="hidden" name="lat" value="">
     <input type="hidden" name="lng" value="">
   </form>
-  {% if now_fix %}<div class="fix" id="fix" role="alert">{{ fix.message }}</div>{% endif %}
+  {% if now_fix %}
+  <div class="fix" id="fix" role="alert">
+    {{ fix.message }}
+    {% if fix.options %}
+    <div class="options">
+      {% for o in fix.options %}<button type="button" class="showing" data-fill="now" data-value="{{ o }}">{{ o }}</button>{% endfor %}
+    </div>
+    {% endif %}
+  </div>
+  {% endif %}
   <form id="free" class="free" action="/today/ask" method="get">
     <label for="text">하고 싶은 걸 그냥 말해 주세요</label>
     <textarea id="text" name="text" maxlength="200" rows="2" placeholder="이번 주말 저녁 7시 이후 건대에서 듄"{{ invalid('text') }}>{{ text }}</textarea>
@@ -47,7 +56,7 @@
     {{ fix.message }}
     {% if fix.options %}
     <div class="options">
-      {% for o in fix.options %}<button type="button" class="showing" data-fill-movie="{{ o }}">{{ o }}</button>{% endfor %}
+      {% for o in fix.options %}<button type="button" class="showing" data-fill="{{ fix.field }}" data-value="{{ o }}">{{ o }}</button>{% endfor %}
     </div>
     {% endif %}
   </div>

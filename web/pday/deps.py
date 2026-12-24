@@ -7,14 +7,14 @@ import httpx
 
 from .clients import kakao, lotte, tmap
 from .clients.tmap import CarRoute, TransitRoute, WalkRoute
-from .models import LotteHome, Place, PlaySeq
+from .models import Ambiguous, LotteHome, Place, PlaySeq
 
 
 @dataclass
 class Deps:
     home: Callable[[], Awaitable[LotteHome]]
     seqs: Callable[[str, str, str], Awaitable[tuple[PlaySeq, ...]]]  # (지점 id, 날짜, 영화 코드 또는 "")
-    geocode: Callable[[str], Awaitable[Place | None]]
+    geocode: Callable[[str], Awaitable[Place | Ambiguous | None]]
     car: Callable[..., Awaitable[CarRoute | None]]
     walk: Callable[..., Awaitable[WalkRoute | None]]
     transit: Callable[..., Awaitable[tuple[TransitRoute, ...] | None]]

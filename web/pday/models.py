@@ -16,6 +16,12 @@ class Place:
 
 
 @dataclass(frozen=True)
+class Ambiguous:
+    """같은 이름의 길·동네가 여러 지역에 있다("충장로": 고양·안산·광주). 사용자가 고른다."""
+    options: tuple[str, ...]
+
+
+@dataclass(frozen=True)
 class Cinema:
     id: str  # "1|0004|9047"
     name: str

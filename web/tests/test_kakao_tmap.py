@@ -4,7 +4,7 @@ import respx
 
 from pday.clients import kakao, tmap
 from pday.clients.tmap import CarRoute, TransitLeg, TransitRoute, WalkRoute
-from pday.models import Place, Point
+from pday.models import Ambiguous, Place, Point
 
 A = Point(35.1, 126.9)
 B = Point(35.2, 126.95)
@@ -70,8 +70,16 @@ def test_kakao_map_url():
     )
 
 
+NO_ADDRESS = {"documents": [], "meta": {"is_end": True}}
+
+
+def addr(*names):
+    return [{"address_name": n, "y": "35.1", "x": "126.9"} for n in names]
+
+
 @respx.mock
-async def test_geocode_first_result():
+async def test_geocode_falls_back_to_keyword():
+    respx.get(url__startswith=kakao.ADDRESS_URL).mock(return_value=httpx.Response(200, json=NO_ADDRESS))
     route = respx.get(url__startswith=kakao.URL).mock(return_value=httpx.Response(200, json={
         "documents": [{"place_name": "이마트 봉선점", "y": "35.13", "x": "126.91"}]}))
     async with httpx.AsyncClient() as c:
@@ -81,6 +89,41 @@ async def test_geocode_first_result():
 
 @respx.mock
 async def test_geocode_no_result():
+    respx.get(url__startswith=kakao.ADDRESS_URL).mock(return_value=httpx.Response(200, json=NO_ADDRESS))
     respx.get(url__startswith=kakao.URL).mock(return_value=httpx.Response(200, json={"documents": []}))
     async with httpx.AsyncClient() as c:
         assert await kakao.geocode(c, "없는곳") is None
+
+
+@respx.mock
+async def test_same_road_name_in_several_regions_asks_which():
+    # 실제 "충장로"처럼 1쪽에 없고 다음 쪽에 나오는 지역도 후보에 넣는다. 이름이 다른 "충장로103번길"은 뺀다.
+    pages = [
+        {"documents": addr("경기 고양시 덕양구 충장로", "경기 안산시 상록구 충장로", "경기 고양시 덕양구 충장로103번길"), "meta": {"is_end": False}},
+        {"documents": addr("전남광주통합특별시 동구 충장로"), "meta": {"is_end": True}},
+    ]
+    route = respx.get(url__startswith=kakao.ADDRESS_URL).mock(side_effect=[httpx.Response(200, json=p) for p in pages])
+    keyword = respx.get(url__startswith=kakao.URL)
+    async with httpx.AsyncClient() as c:
+        assert await kakao.geocode(c, "충장로") == Ambiguous(
+            ("경기 고양시 덕양구 충장로", "경기 안산시 상록구 충장로", "전남광주통합특별시 동구 충장로"))
+    assert route.call_count == 2 and not keyword.called
+
+
+@respx.mock
+async def test_region_prefixed_address_is_used_directly():
+    respx.get(url__startswith=kakao.ADDRESS_URL).mock(return_value=httpx.Response(200, json={
+        "documents": [{"address_name": "전남광주통합특별시 동구 충장로", "y": "35.148", "x": "126.915"}], "meta": {"is_end": True}}))
+    async with httpx.AsyncClient() as c:
+        assert await kakao.geocode(c, "광주 충장로") == Place("전남광주통합특별시 동구 충장로", 35.148, 126.915)
+
+
+@respx.mock
+async def test_one_address_with_a_different_name_is_not_used():
+    # "부산 중앙로"를 찾았는데 주소 검색은 경기 오산시 "부산중앙로" 하나만 준다. 키워드 검색으로 넘긴다.
+    respx.get(url__startswith=kakao.ADDRESS_URL).mock(return_value=httpx.Response(200, json={
+        "documents": addr("경기 오산시 부산중앙로"), "meta": {"is_end": True}}))
+    respx.get(url__startswith=kakao.URL).mock(return_value=httpx.Response(200, json={
+        "documents": [{"place_name": "중앙역 부산1호선", "y": "35.10", "x": "129.03"}]}))
+    async with httpx.AsyncClient() as c:
+        assert await kakao.geocode(c, "부산 중앙로") == Place("중앙역 부산1호선", 35.10, 129.03)
