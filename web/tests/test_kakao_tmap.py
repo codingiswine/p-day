@@ -1,0 +1,86 @@
+import httpx
+import pytest
+import respx
+
+from pday.clients import kakao, tmap
+from pday.clients.tmap import CarRoute, TransitLeg, TransitRoute, WalkRoute
+from pday.models import Place, Point
+
+A = Point(35.1, 126.9)
+B = Point(35.2, 126.95)
+
+
+@pytest.fixture(autouse=True)
+def _keys(monkeypatch):
+    monkeypatch.setenv("TMAP_APP_KEY", "test-tmap")
+    monkeypatch.setenv("KAKAO_REST_API_KEY", "test-kakao")
+    monkeypatch.delenv("TMAP_TRANSIT_APP_KEY", raising=False)
+
+
+@respx.mock
+async def test_car_route():
+    route = respx.post(tmap.CAR_URL).mock(return_value=httpx.Response(200, json={
+        "features": [{"properties": {"totalTime": 780, "totalDistance": 4400, "taxiFare": 7500}}]}))
+    async with httpx.AsyncClient() as c:
+        assert await tmap.car_route(c, A, B) == CarRoute(13, 4.4, 7500)
+    assert route.calls[0].request.headers["appKey"] == "test-tmap"
+
+
+@respx.mock
+async def test_walk_route():
+    respx.post(tmap.WALK_URL).mock(return_value=httpx.Response(200, json={
+        "features": [{"properties": {"totalTime": 2880, "totalDistance": 3600}}]}))
+    async with httpx.AsyncClient() as c:
+        assert await tmap.walk_route(c, A, B) == WalkRoute(48, 3.6)
+
+
+@respx.mock
+async def test_403_or_missing_key_is_none(monkeypatch):
+    route = respx.post(tmap.CAR_URL).mock(return_value=httpx.Response(403, json={"error": {}}))
+    async with httpx.AsyncClient() as c:
+        assert await tmap.car_route(c, A, B) is None
+        monkeypatch.delenv("TMAP_APP_KEY")
+        assert await tmap.car_route(c, A, B) is None
+    assert route.call_count == 1
+
+
+@respx.mock
+async def test_transit_zero_fare_is_none_and_own_key(monkeypatch):
+    monkeypatch.setenv("TMAP_TRANSIT_APP_KEY", "test-transit")
+    route = respx.post(tmap.TRANSIT_URL).mock(return_value=httpx.Response(200, json={"metaData": {"plan": {"itineraries": [{
+        "totalTime": 1560, "transferCount": 0, "totalWalkTime": 360, "fare": {"regular": {"totalFare": 0}},
+        "legs": [
+            {"mode": "WALK", "sectionTime": 120},
+            {"mode": "BUS", "route": "간선:송정98", "sectionTime": 1140},
+            {"mode": "WALK", "sectionTime": 20},
+        ],
+    }]}}}))
+    async with httpx.AsyncClient() as c:
+        r = await tmap.transit_routes(c, A, B)
+    assert route.calls[0].request.headers["appKey"] == "test-transit"
+    assert r == (TransitRoute(26, 0, None, 6, (
+        TransitLeg("WALK", None, 120), TransitLeg("BUS", "간선:송정98", 1140), TransitLeg("WALK", None, 20),
+    )),)
+    assert [tmap.format_leg(l) for l in r[0].legs] == ["도보 2분", "버스 송정98 19분", "도보 1분 미만"]
+
+
+def test_kakao_map_url():
+    assert tmap.kakao_map_url("롯데시네마 충장로", Point(35.148, 126.915)) == (
+        "https://map.kakao.com/link/to/%EB%A1%AF%EB%8D%B0%EC%8B%9C%EB%84%A4%EB%A7%88%20%EC%B6%A9%EC%9E%A5%EB%A1%9C,35.148,126.915"
+    )
+
+
+@respx.mock
+async def test_geocode_first_result():
+    route = respx.get(url__startswith=kakao.URL).mock(return_value=httpx.Response(200, json={
+        "documents": [{"place_name": "이마트 봉선점", "y": "35.13", "x": "126.91"}]}))
+    async with httpx.AsyncClient() as c:
+        assert await kakao.geocode(c, "봉선동 이마트") == Place("이마트 봉선점", 35.13, 126.91)
+    assert route.calls[0].request.headers["Authorization"] == "KakaoAK test-kakao"
+
+
+@respx.mock
+async def test_geocode_no_result():
+    respx.get(url__startswith=kakao.URL).mock(return_value=httpx.Response(200, json={"documents": []}))
+    async with httpx.AsyncClient() as c:
+        assert await kakao.geocode(c, "없는곳") is None
