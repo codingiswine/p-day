@@ -60,3 +60,9 @@ def test_same_start_prefers_nearer_theater():
 def test_take_dedupes_and_caps():
     shows = [show("1", "A", "12:10"), show("1", "A", "12:20"), show("2", "B", "12:30"), show("3", "C", "12:40"), show("4", "D", "12:50")]
     assert names(take(shows, True, 3)) == [("A", "12:10"), ("B", "12:30"), ("C", "12:40")]
+
+
+def test_widens_to_120_minutes_when_60_is_not_enough():
+    # 21:00 입력. 60분 안은 21:20·21:45 두 개라 120분으로 넓혀 22:20도 넣는다. 23:30은 120분 밖.
+    shows = [show("1", "A", "21:20", km=6.0), show("2", "B", "21:45", km=7.8), show("3", "C", "22:20", km=5.8), show("4", "D", "23:30", km=5.0)]
+    assert [s.start for s in pick(shows, 21 * 60, one_per_movie=True)] == ["21:20", "21:45", "22:20"]
