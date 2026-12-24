@@ -39,9 +39,12 @@
         <span>영화를</span>
       </div>
       <div class="row">
-        <input class="slot day" aria-label="날짜" name="day" value="{{ q.day }}" placeholder="오늘" required{{ invalid('day') }}>
+        <span class="day-wrap">
+          <input class="slot day" aria-label="날짜" name="day" value="{{ q.day }}" placeholder="오늘"{{ invalid('day') }}>
+          <input type="date" class="day-pick" tabindex="-1" aria-hidden="true">
+        </span>
         <input class="slot time" aria-label="시간" name="time" value="{{ q.time }}" placeholder="19:00" required{{ invalid('time') }}>
-        <span>이후에</span>
+        <span class="after">이후에</span>
       </div>
       <div class="row">
         <input class="slot place" aria-label="지금 위치" name="place" value="{{ q.place }}" placeholder="동네 이름"{{ invalid('place') }}>

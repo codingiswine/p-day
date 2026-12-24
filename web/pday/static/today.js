@@ -4,6 +4,9 @@
   var status = $('#status');
   var busy = function (btn, label) { btn.disabled = true; btn.textContent = label; };
 
+  // 입력 화면은 주소를 "/"로 바꿔 둔다. 되묻기·"문장 고치기" 화면에서 새로고침해도 빈 첫 화면이 뜬다.
+  if ($('#ask') && (location.pathname !== '/' || location.search)) history.replaceState(null, '', '/');
+
   // 현재 위치로 위치 칸을 채운다. 두 폼(지금 볼 수 있는 영화, 칸 입력)이 같이 쓴다.
   var locate = function (placeEl, latEl, lngEl) {
     if (!navigator.geolocation) { status.textContent = '이 브라우저는 위치를 알려 주지 않아요. 동네 이름을 적어 주세요.'; return; }
@@ -67,7 +70,7 @@
     var place = form.elements.place, lat = form.elements.lat, lng = form.elements.lng;
 
     // 시간 칸에 "~"가 있으면 문장을 "사이에"로 맞춘다.
-    var after = form.elements.time.parentNode.querySelector('span');
+    var after = form.querySelector('.after');
     var syncWord = function () { after.textContent = /~|부터/.test(form.elements.time.value) ? '사이에' : '이후에'; };
     form.elements.time.addEventListener('input', syncWord);
     syncWord();
@@ -85,14 +88,29 @@
       syncWord();
     });
 
+    // 날짜 칸을 누르면 달력을 연다. 고른 날은 "오늘", "내일", "12월 26일"로 칸에 적는다.
+    var day = form.elements.day, pick = form.querySelector('.day-pick');
+    var iso = function (d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+    var today = new Date();
+    pick.min = iso(today);
+    day.addEventListener('click', function () {
+      if (pick.showPicker) { try { pick.showPicker(); } catch (e) { /* 지원하지 않으면 글자로 적는다 */ } }
+    });
+    pick.addEventListener('change', function () {
+      if (!pick.value) return;
+      var p = pick.value.split('-').map(Number);
+      var diff = Math.round((new Date(p[0], p[1] - 1, p[2]) - new Date(today.getFullYear(), today.getMonth(), today.getDate())) / 864e5);
+      day.value = diff === 0 ? '오늘' : diff === 1 ? '내일' : diff === 2 ? '모레' : p[1] + '월 ' + p[2] + '일';
+    });
+
     // 위치를 직접 고치면 현재 위치 좌표는 버린다.
     place.addEventListener('input', function () { lat.value = ''; lng.value = ''; });
 
     $('#use-location').addEventListener('click', function () { locate(place, lat, lng); });
 
     form.addEventListener('submit', function (e) {
-      // 영화 칸은 비워도 된다(아무 영화).
-      var empty = ['day', 'time', 'place'].filter(function (n) {
+      // 영화·날짜 칸은 비워도 된다(아무 영화, 오늘).
+      var empty = ['time', 'place'].filter(function (n) {
         return !form.elements[n].value.trim() && !(n === 'place' && lat.value);
       });
       ['movie', 'day', 'time', 'place'].forEach(function (n) { form.elements[n].removeAttribute('aria-invalid'); });

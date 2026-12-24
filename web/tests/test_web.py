@@ -188,3 +188,9 @@ def test_ambiguous_place_shows_region_buttons_for_slots_and_lazy_mode():
 def test_reload_does_not_restore_last_inputs():
     # 브라우저가 새로고침 때 칸 값(위치·현재 위치 좌표)을 되살리지 않게 한다.
     assert client().get("/").text.count('autocomplete="off"') == 3
+
+
+def test_date_slot_has_calendar_and_after_word_is_its_own_span():
+    html = client().get("/").text
+    assert '<input type="date" class="day-pick"' in html
+    assert '<span class="after">이후에</span>' in html  # 스크립트가 이 글자만 바꾼다(날짜 칸을 덮어쓰지 않게)

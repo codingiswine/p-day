@@ -1,7 +1,7 @@
 """칸 값(또는 문장 해석 값)을 검증하고, 가까운 극장의 회차를 모아 결과 규칙으로 고른다."""
 import asyncio
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from .deps import Deps
 from .geo import haversine_km
@@ -68,13 +68,12 @@ def coords(lat: str, lng: str) -> Point | None:
 
 async def search_form(q: Query, deps: Deps) -> Fix | Found:
     origin = coords(q.lat, q.lng)
-    if not q.day.strip():
-        return Fix("day", "날짜를 적어 주세요.")
     if not q.time.strip():
         return Fix("time", "시간을 적어 주세요.")
     if not q.place.strip() and origin is None:
         return Fix("place", NEED_PLACE)
-    day = parse_day(q.day, deps.now())
+    # 날짜를 비우면 오늘.
+    day = parse_day(q.day, deps.now()) if q.day.strip() else deps.now().date().isoformat()
     if day is None:
         return Fix("day", '"오늘", "내일", "12월 25일"처럼 적어 주세요.')
     time = parse_time(q.time)
@@ -85,8 +84,8 @@ async def search_form(q: Query, deps: Deps) -> Fix | Found:
 
 
 async def find(ask: Ask, deps: Deps) -> Fix | Found:
-    if not ask.dates:
-        return Fix("day", "날짜를 적어 주세요.")
+    if not ask.dates:  # 문장에 날짜가 없으면 오늘
+        ask = replace(ask, dates=(deps.now().date().isoformat(),))
     if ask.time is None:
         return Fix("time", "시간을 적어 주세요.")
     if not ask.places and ask.origin is None:

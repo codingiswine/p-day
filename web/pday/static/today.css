@@ -34,7 +34,10 @@ summary { cursor: pointer; }
 .slot { font-size: inherit; font-weight: 600; letter-spacing: inherit; border: 0; border-radius: 10px; padding: 2px 16px; max-width: 100%; field-sizing: content; min-width: 2.9em; }
 .slot::placeholder { opacity: 0.55; color: inherit; }
 .slot.movie { color: var(--movie); background: var(--movie-bg); min-width: 6.4em; }
-.slot.day { color: var(--time); background: var(--time-bg); min-width: 2.9em; }
+.slot.day { color: var(--time); background: var(--time-bg); min-width: 2.9em; cursor: pointer; }
+/* 날짜 칸을 누르면 여는 브라우저 기본 달력. 칸 아래에 붙어 보이도록 같은 자리에 숨겨 둔다. */
+.day-wrap { position: relative; display: inline-flex; }
+.day-pick { position: absolute; left: 0; bottom: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; border: 0; padding: 0; }
 .slot.time { color: var(--time); background: var(--time-bg); min-width: 4.6em; }
 .slot.place { color: var(--place); background: var(--place-bg); min-width: 6.4em; }
 .slot[aria-invalid='true'] { outline: 3px solid var(--ink); outline-offset: 3px; }

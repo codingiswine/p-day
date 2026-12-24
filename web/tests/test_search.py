@@ -65,7 +65,6 @@ async def test_movie_given_gives_its_showings():
 
 async def test_fix_order_and_messages():
     d = deps()
-    assert (await search_form(q(day=""), d)).field == "day"
     assert (await search_form(q(time=""), d)).field == "time"
     assert (await search_form(q(place=""), d)).field == "place"
     assert (await search_form(q(day="언젠가"), d)).field == "day"
@@ -119,3 +118,9 @@ async def test_ambiguous_place_asks_which_region():
     assert await search_form(q(place="충장로"), deps()) == Fix(
         "place", "같은 이름이 여러 지역에 있어요. 어느 충장로인가요? 목록에 없으면 \"광주 충장로\"처럼 지역 이름을 붙여 적어 주세요.",
         ("경기 고양시 덕양구 충장로", "전남광주통합특별시 동구 충장로"))
+
+
+async def test_blank_day_means_today():
+    assert picks(await search_form(q(day=""), deps())) == picks(await search_form(q(), deps()))
+    r = await find(Ask((), TimeRange(12 * 60), ("건대",)), deps())
+    assert {p.date for p in r.picks} == {"2026-12-22"}
