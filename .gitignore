@@ -12,3 +12,6 @@ eval/results/*
 !eval/results/20261212T1122_gpt-5.4.json
 !eval/results/20261212T1126_gpt-5.4-mini.json
 !eval/results/20261212T1131_gpt-5.4.json
+web/.venv/
+__pycache__/
+.pytest_cache/
