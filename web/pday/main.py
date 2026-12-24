@@ -14,7 +14,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from .clients.lotte import cinema_url
-from .clients.tmap import format_leg, kakao_map_url
+from .clients.tmap import describe, kakao_map_url
 from .deps import Deps, real_deps
 from .fmt import clock, km, say_date, wait
 from .geo import haversine_km
@@ -166,7 +166,7 @@ def create_app(make_deps: Callable[[], Deps] | None = None, llm: Llm | None = No
             "near": near,
             "transit": [
                 {"minutes": t.minutes, "transfers": t.transfers, "fare": t.fare,
-                 "walkMinutes": t.walk_minutes, "legs": [format_leg(l) for l in t.legs]}
+                 "walkMinutes": t.walk_minutes, "steps": describe(t.legs, f"롯데시네마 {cinema.name}")}
                 for t in transit
             ] if transit else None,
             "kakaoUrl": kakao_map_url(f"롯데시네마 {cinema.name}", cinema),

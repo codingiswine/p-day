@@ -169,7 +169,7 @@
         html = data.transit && data.transit.length
           ? '<ol>' + data.transit.map(function (t) {
               return '<li>총 ' + t.minutes + '분 · 환승 ' + t.transfers + '번 · ' + (t.fare ? won(t.fare) : '요금 정보 없음') +
-                '<br><span class="sub">' + t.legs.map(esc).join(' → ') + '</span></li>';
+                '<ol class="steps">' + t.steps.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') + '</ol></li>';
             }).join('') + '</ol>'
           : fallback();
       }

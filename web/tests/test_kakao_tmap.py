@@ -50,18 +50,40 @@ async def test_transit_zero_fare_is_none_and_own_key(monkeypatch):
     route = respx.post(tmap.TRANSIT_URL).mock(return_value=httpx.Response(200, json={"metaData": {"plan": {"itineraries": [{
         "totalTime": 1560, "transferCount": 0, "totalWalkTime": 360, "fare": {"regular": {"totalFare": 0}},
         "legs": [
-            {"mode": "WALK", "sectionTime": 120},
-            {"mode": "BUS", "route": "간선:송정98", "sectionTime": 1140},
-            {"mode": "WALK", "sectionTime": 20},
+            {"mode": "WALK", "sectionTime": 120, "start": {"name": "출발지"}, "end": {"name": "금남로4가역"}},
+            {"mode": "BUS", "route": "간선:송정98", "sectionTime": 1140, "start": {"name": "금남로4가역"}, "end": {"name": "송정역"}},
+            {"mode": "WALK", "sectionTime": 20, "start": {"name": "송정역"}, "end": {"name": "도착지"}},
         ],
     }]}}}))
     async with httpx.AsyncClient() as c:
         r = await tmap.transit_routes(c, A, B)
     assert route.calls[0].request.headers["appKey"] == "test-transit"
     assert r == (TransitRoute(26, 0, None, 6, (
-        TransitLeg("WALK", None, 120), TransitLeg("BUS", "간선:송정98", 1140), TransitLeg("WALK", None, 20),
+        TransitLeg("WALK", None, 120, "출발지", "금남로4가역"),
+        TransitLeg("BUS", "간선:송정98", 1140, "금남로4가역", "송정역"),
+        TransitLeg("WALK", None, 20, "송정역", "도착지"),
     )),)
-    assert [tmap.format_leg(l) for l in r[0].legs] == ["도보 2분", "버스 송정98 19분", "도보 1분 미만"]
+    assert tmap.describe(r[0].legs, "롯데시네마 광주광산") == [
+        "도보 2분 → 금남로4가역 정류장",
+        "금남로4가역 정류장에서 송정98번 버스 승차 → 송정역 정류장 하차 (19분)",
+        "도보 1분 미만 → 롯데시네마 광주광산",
+    ]
+
+
+def test_describe_transfer_and_subway():
+    legs = (
+        TransitLeg("WALK", None, 180, "출발지", "강남"),
+        TransitLeg("SUBWAY", "수도권2호선", 1200, "강남", "건대입구"),
+        TransitLeg("WALK", None, 0, "건대입구", "건대입구"),  # 0초 환승 도보는 뺀다
+        TransitLeg("BUS", "지선:2224", 300, "건대입구역", "어린이대공원"),
+        TransitLeg("WALK", None, 240, "어린이대공원", "도착지"),
+    )
+    assert tmap.describe(legs, "롯데시네마 건대입구") == [
+        "도보 3분 → 강남역",
+        "강남역에서 지하철 수도권2호선 승차 → 건대입구역 하차 (20분)",
+        "건대입구역 정류장에서 2224번 버스 승차 → 어린이대공원 정류장 하차 (5분)",
+        "도보 4분 → 롯데시네마 건대입구",
+    ]
 
 
 def test_kakao_map_url():

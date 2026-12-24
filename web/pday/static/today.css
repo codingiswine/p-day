@@ -91,7 +91,7 @@ summary { cursor: pointer; }
 .now-input::placeholder { color: inherit; opacity: 0.55; }
 .now-input[aria-invalid="true"] { outline: 3px solid var(--ink); outline-offset: 3px; }
 .now-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
-.now-list li { border-bottom: 1px solid var(--line); padding: 20px 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; }
+.now-list > li { border-bottom: 1px solid var(--line); padding: 20px 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; }
 .now-list h2 { margin: 0 0 6px; font-size: 22px; font-weight: 600; letter-spacing: -0.02em; }
 .now-list p { margin: 0; font-size: 17px; line-height: 1.75; color: var(--body-soft); }
 
@@ -103,3 +103,5 @@ summary { cursor: pointer; }
 .free button { justify-self: start; }
 .note { font-size: 17px; line-height: 1.75; color: var(--body-soft); }
 .now-list .way { margin-top: 12px; }
+.way > .way-body > ol > li { margin-bottom: 14px; }
+.way .steps { margin: 6px 0 0; padding-left: 22px; font-size: 16px; line-height: 1.7; color: var(--body-soft); }

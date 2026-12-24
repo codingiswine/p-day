@@ -32,6 +32,8 @@ class TransitLeg:
     mode: str  # WALK, BUS, SUBWAY ...
     route: str | None
     seconds: int
+    start: str | None = None  # 탄 곳(정류장·역). 도보는 "출발지"
+    end: str | None = None  # 내린 곳. 마지막 도보는 "도착지"
 
 
 @dataclass(frozen=True)
@@ -95,7 +97,11 @@ async def transit_routes(client: httpx.AsyncClient, a, b) -> tuple[TransitRoute,
             # 지하철이 섞인 경로는 요금이 0으로 온다. 0원으로 보여 주지 않는다.
             ((it.get("fare") or {}).get("regular") or {}).get("totalFare") or None,
             round_half_up((it.get("totalWalkTime") or 0) / 60),
-            tuple(TransitLeg(l["mode"], l.get("route"), l.get("sectionTime") or 0) for l in it.get("legs") or []),
+            tuple(
+                TransitLeg(l["mode"], l.get("route"), l.get("sectionTime") or 0,
+                           (l.get("start") or {}).get("name"), (l.get("end") or {}).get("name"))
+                for l in it.get("legs") or []
+            ),
         )
         for it in its[:3]
     )
@@ -104,11 +110,41 @@ async def transit_routes(client: httpx.AsyncClient, a, b) -> tuple[TransitRoute,
 _MODE = {"WALK": "도보", "BUS": "버스", "SUBWAY": "지하철", "EXPRESSBUS": "고속버스", "TRAIN": "기차"}
 
 
-def format_leg(leg: TransitLeg) -> str:
-    """"버스 간선:송정98 19분" → "버스 송정98 19분", 1분 안이면 "도보 1분 미만"."""
-    route = f" {re.sub(r'^[^:]*:', '', leg.route)}" if leg.route else ""
-    t = "1분 미만" if leg.seconds < 60 else f"{round_half_up(leg.seconds / 60)}분"
-    return f"{_MODE.get(leg.mode, leg.mode)}{route} {t}"
+def _took(seconds: int) -> str:
+    return "1분 미만" if seconds < 60 else f"{round_half_up(seconds / 60)}분"
+
+
+def _place(name: str | None, mode: str) -> str:
+    name = name or ""
+    if mode == "SUBWAY":
+        return name if name.endswith("역") else f"{name}역"
+    if mode in ("BUS", "EXPRESSBUS"):
+        return f"{name} 정류장"
+    return name
+
+
+def _vehicle(leg: TransitLeg) -> str:
+    line = re.sub(r"^[^:]*:", "", leg.route or "")  # "간선:09" → "09"
+    if leg.mode in ("BUS", "EXPRESSBUS"):
+        return f"{line}번 버스" if line else "버스"
+    return f"{_MODE.get(leg.mode, leg.mode)} {line}".strip()  # "지하철 광주1호선"
+
+
+def describe(legs: tuple[TransitLeg, ...], dest: str) -> list[str]:
+    """구간을 사람이 따라갈 수 있는 단계로 바꾼다.
+    "도보 4분 → 금남로4가역 정류장", "금남로4가역 정류장에서 09번 버스 승차 → 광주버스종합터미널 정류장 하차 (12분)", "도보 9분 → 롯데시네마 수완(아울렛)".
+    TMAP 응답에 출구 번호는 없어서 적지 않는다."""
+    out: list[str] = []
+    for i, leg in enumerate(legs):
+        nxt = legs[i + 1] if i + 1 < len(legs) else None
+        if leg.mode == "WALK":
+            if leg.seconds == 0:  # 같은 정류장에서 갈아탈 때 TMAP이 넣는 0초 도보
+                continue
+            to = dest if nxt is None else _place(nxt.start or leg.end, nxt.mode)
+            out.append(f"도보 {_took(leg.seconds)} → {to}")
+        else:
+            out.append(f"{_place(leg.start, leg.mode)}에서 {_vehicle(leg)} 승차 → {_place(leg.end, leg.mode)} 하차 ({_took(leg.seconds)})")
+    return out
 
 
 def kakao_map_url(name: str, p) -> str:
