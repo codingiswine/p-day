@@ -94,7 +94,8 @@ def test_search_limit_20_per_minute():
 
 def now_client():
     pick = PlaySeq("13:30", "15:30", "3관", 12, 40, Movie("88", "가짜 영화"))
-    d = fake_deps(HOME, seqs=lambda c, d_, code: [] if code else [pick], places=PLACES, now=datetime(2026, 12, 22, 13, 0))
+    later = PlaySeq("14:10", "16:10", "5관", 30, 40, Movie("89", "다른 영화"))
+    d = fake_deps(HOME, seqs=lambda c, d_, code: [] if code else [pick, later], places=PLACES, now=datetime(2026, 12, 22, 13, 0))
     return client(d)
 
 
@@ -106,6 +107,9 @@ def test_now_shows_one_pick():
     assert "<strong>30분 뒤</strong> 시작" in r.text
     assert "cinemaID=1" in r.text
     assert "시작이에요.<br>" in r.text
+    # 맨 앞 1편 아래에 시간이 빠듯할 때 고를 회차
+    assert r.text.index("13:30에 보세요") < r.text.index("시간이 빠듯하면 이 회차도 있어요") < r.text.index("다른 영화")
+    assert "<strong>1시간 10분 뒤</strong>" in r.text
     assert "<strong>30분 뒤</strong>" in r.text
 
 

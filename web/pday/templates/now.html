@@ -7,20 +7,37 @@
     <p><span class="chip place">{{ q.place or '현재 위치' }}</span> 근처에서 <span class="chip time">지금</span> 출발하면</p>
     <a href="{{ back }}">위치 바꾸기</a>
   </div>
-{% if pick is none %}
+{% if not picks %}
   <section class="best">
     <h1>오늘은 지금 출발해서<br>볼 수 있는 회차가 없어요</h1>
     <p>가까운 롯데시네마의 오늘 상영이 끝났거나 남은 좌석이 없어요. 날짜를 정해서 찾아보세요.</p>
     <div class="actions"><a class="primary" href="{{ back }}">날짜 정해서 찾기</a></div>
   </section>
 {% else %}
-  {% set s = pick.show %}
+  {% set pick = picks[0] %}{% set s = pick.show %}
   <section class="best">
     <h1>{{ s.movie.name }}<br>{{ s.start }}에 보세요</h1>
     <p><strong>롯데시네마 {{ s.cinema.name }} {{ s.screen }}</strong>, <strong>{{ wait(pick.in_minutes) }}</strong> 시작이에요.<br><strong>{{ '걸어서' if pick.travel.mode == 'walk' else '차로' }} 약 {{ pick.travel.minutes }}분</strong>({{ km(s.km) }}) 걸려요(거리로 어림한 값). 남은 좌석은 {{ s.seats_left }}석이에요.</p>
     <div class="actions"><a class="primary" href="{{ cinema_url(s.cinema) }}" target="_blank" rel="noopener">좌석 고르기</a></div>
     <p class="sub">좌석 선택과 결제는 롯데시네마 사이트에서 해요.<br>롯데시네마 {{ s.cinema.name }} 상영시간표가 열리면 {{ s.start }}({{ s.screen }})을 눌러 주세요.</p>
   </section>
+  {% if picks|length > 1 %}
+  <section class="more">
+    <h2>시간이 빠듯하면 이 회차도 있어요</h2>
+    <ol class="now-list">
+      {% for p in picks[1:] %}{% set o = p.show %}
+      <li>
+        <div>
+          <h3><span class="chip movie">{{ o.movie.name }}</span> <span class="chip time">{{ o.start }}</span></h3>
+          <p><strong>롯데시네마 {{ o.cinema.name }} {{ o.screen }}</strong>, <strong>{{ wait(p.in_minutes) }}</strong> 시작이에요.<br><strong>{{ '걸어서' if p.travel.mode == 'walk' else '차로' }} 약 {{ p.travel.minutes }}분</strong>({{ km(o.km) }}) · 남은 좌석 {{ o.seats_left }}석</p>
+          <p class="sub">좌석 고르기: 롯데시네마 {{ o.cinema.name }} 시간표에서 {{ o.start }}({{ o.screen }})</p>
+        </div>
+        <div class="actions"><a class="primary" href="{{ cinema_url(o.cinema) }}" target="_blank" rel="noopener">좌석 고르기</a></div>
+      </li>
+      {% endfor %}
+    </ol>
+  </section>
+  {% endif %}
 {% endif %}
 </main>
 {% endblock %}

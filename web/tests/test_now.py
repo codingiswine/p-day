@@ -36,26 +36,28 @@ def test_estimate_travel():
     assert estimate_travel(3) == Travel("car", 14)
 
 
-async def test_nearest_theater_earliest_reachable():
+async def test_main_is_nearest_theater_earliest_then_later_options():
     calls = []
     r = await search_now("강남역", "", "", deps(calls=calls))
-    assert isinstance(r, NowPick)
-    assert (r.show.cinema.name, r.show.movie.name, r.show.start) == ("가까운점", "A", "13:20")
-    assert r.in_minutes == 20 and r.travel.mode == "walk"
-    assert [c[0] for c in calls] == ["near"]
+    main, *more = r
+    assert (main.show.cinema.name, main.show.movie.name, main.show.start) == ("가까운점", "A", "13:20")
+    assert main.in_minutes == 20 and main.travel.mode == "walk"
+    # 시간이 빠듯할 때 고를 회차: 맨 앞보다 늦게 시작하는 것, 빠른 순. 못 가는 13:10·매진 14:00은 빠진다.
+    assert [(p.show.cinema.name, p.show.start) for p in more] == [("가까운점", "13:40"), ("중간점", "13:50")]
+    assert sorted(c[0] for c in calls) == ["far", "mid", "near"]  # 가까운 극장 3곳(20km 밖 부산점은 뺀다)
 
 
 async def test_next_theater_when_nearest_has_nothing():
     r = await search_now("강남역", "", "", deps({"near": [s("13:05", "너무 빠름")], "mid": SEQS["mid"]}))
-    assert (r.show.cinema.name, r.show.start) == ("중간점", "13:50")
+    assert [(p.show.cinema.name, p.show.start) for p in r] == [("중간점", "13:50")]
 
 
 async def test_coords_skip_geocode():
     r = await search_now("현재 위치", "37.4979", "127.0276", deps(places={}))
-    assert isinstance(r, NowPick)
+    assert r and isinstance(r[0], NowPick)
 
 
 async def test_fix_or_nothing():
     assert await search_now("", "", "", deps()) == Fix("place", "위치를 적거나 현재 위치로 채워 주세요.")
     assert await search_now("없는곳", "", "", deps()) == Fix("place", PLACE_NOT_FOUND)
-    assert await search_now("강남역", "", "", deps(now=datetime(2026, 12, 22, 23, 50))) is None
+    assert await search_now("강남역", "", "", deps(now=datetime(2026, 12, 22, 23, 50))) == []

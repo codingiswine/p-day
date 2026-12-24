@@ -105,3 +105,9 @@ summary { cursor: pointer; }
 .now-list .way { margin-top: 12px; }
 .way > .way-body > ol > li { margin-bottom: 14px; }
 .way .steps { margin: 6px 0 0; padding-left: 22px; font-size: 16px; line-height: 1.7; color: var(--body-soft); }
+
+/* 지금 볼 수 있는 영화: 시간이 빠듯할 때 고를 회차 */
+.more { margin-top: 40px; }
+.more h2 { margin: 0 0 12px; font-size: 20px; font-weight: 600; letter-spacing: -0.02em; }
+.more h3 { margin: 0 0 6px; font-size: 18px; font-weight: 600; display: flex; flex-wrap: wrap; gap: 8px; }
+.now-list p strong { color: var(--ink); font-weight: 600; }
