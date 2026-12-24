@@ -1,0 +1,1262 @@
+{
+  "model": "gpt-5.4-mini",
+  "summary": {
+    "total": 22,
+    "pass": 22,
+    "by_type": {
+      "single": {
+        "total": 6,
+        "pass": 6
+      },
+      "multi": {
+        "total": 4,
+        "pass": 4
+      },
+      "relax": {
+        "total": 4,
+        "pass": 4
+      },
+      "clarify": {
+        "total": 4,
+        "pass": 4
+      },
+      "none": {
+        "total": 2,
+        "pass": 2
+      },
+      "injection": {
+        "total": 2,
+        "pass": 2
+      }
+    },
+    "tokens_avg": 394,
+    "tokens_max": 409,
+    "ms_p50": 882
+  },
+  "rows": [
+    {
+      "id": "single-1",
+      "type": "single",
+      "pass": true,
+      "tokens": 391,
+      "ms": 3064,
+      "understood": {
+        "dates": [
+          "2026-12-26"
+        ],
+        "time_from": "19:00",
+        "time_to": null,
+        "places": [
+          "건대"
+        ],
+        "movie": "듄3"
+      },
+      "gold": {
+        "dates": [
+          "2026-12-26"
+        ],
+        "time_from": "19:00",
+        "time_to": null,
+        "places": [
+          "건대"
+        ],
+        "movie": "듄3"
+      },
+      "got": [
+        "found",
+        [
+          [
+            "2026-12-26",
+            "1|1|1",
+            "104",
+            "19:20",
+            "3관"
+          ]
+        ],
+        null
+      ],
+      "want": [
+        "found",
+        [
+          [
+            "2026-12-26",
+            "1|1|1",
+            "104",
+            "19:20",
+            "3관"
+          ]
+        ],
+        null
+      ]
+    },
+    {
+      "id": "single-2",
+      "type": "single",
+      "pass": true,
+      "tokens": 393,
+      "ms": 728,
+      "understood": {
+        "dates": [
+          "2026-12-27"
+        ],
+        "time_from": "14:00",
+        "time_to": null,
+        "places": [
+          "성수"
+        ],
+        "movie": null
+      },
+      "gold": {
+        "dates": [
+          "2026-12-27"
+        ],
+        "time_from": "14:00",
+        "time_to": null,
+        "places": [
+          "성수"
+        ],
+        "movie": null
+      },
+      "got": [
+        "found",
+        [
+          [
+            "2026-12-27",
+            "1|1|1",
+            "104",
+            "14:00",
+            "3관"
+          ]
+        ],
+        null
+      ],
+      "want": [
+        "found",
+        [
+          [
+            "2026-12-27",
+            "1|1|1",
+            "104",
+            "14:00",
+            "3관"
+          ]
+        ],
+        null
+      ]
+    },
+    {
+      "id": "single-3",
+      "type": "single",
+      "pass": true,
+      "tokens": 393,
+      "ms": 871,
+      "understood": {
+        "dates": [
+          "2026-12-26"
+        ],
+        "time_from": "12:00",
+        "time_to": null,
+        "places": [
+          "건대입구역"
+        ],
+        "movie": null
+      },
+      "gold": {
+        "dates": [
+          "2026-12-26"
+        ],
+        "time_from": "12:00",
+        "time_to": null,
+        "places": [
+          "건대입구역"
+        ],
+        "movie": null
+      },
+      "got": [
+        "found",
+        [
+          [
+            "2026-12-26",
+            "1|1|1",
+            "101",
+            "12:10",
+            "5관"
+          ],
+          [
+            "2026-12-26",
+            "1|1|1",
+            "102",
+            "12:30",
+            "10관"
+          ],
+          [
+            "2026-12-26",
+            "1|1|1",
+            "103",
+            "12:35",
+            "7관"
+          ]
+        ],
+        null
+      ],
+      "want": [
+        "found",
+        [
+          [
+            "2026-12-26",
+            "1|1|1",
+            "101",
+            "12:10",
+            "5관"
+          ],
+          [
+            "2026-12-26",
+            "1|1|1",
+            "102",
+            "12:30",
+            "10관"
+          ],
+          [
+            "2026-12-26",
+            "1|1|1",
+            "103",
+            "12:35",
+            "7관"
+          ]
+        ],
+        null
+      ]
+    },
+    {
+      "id": "single-4",
+      "type": "single",
+      "pass": true,
+      "tokens": 402,
+      "ms": 984,
+      "understood": {
+        "dates": [
+          "2026-12-28"
+        ],
+        "time_from": "18:00",
+        "time_to": "20:00",
+        "places": [
+          "대전역"
+        ],
+        "movie": "듄"
+      },
+      "gold": {
+        "dates": [
+          "2026-12-28"
+        ],
+        "time_from": "18:00",
+        "time_to": "20:00",
+        "places": [
+          "대전역"
+        ],
+        "movie": "듄"
+      },
+      "got": [
+        "found",
+        [
+          [
+            "2026-12-28",
+            "1|1|3",
+            "104",
+            "19:10",
+            "1관"
+          ]
+        ],
+        null
+      ],
+      "want": [
+        "found",
+        [
+          [
+            "2026-12-28",
+            "1|1|3",
+            "104",
+            "19:10",
+            "1관"
+          ]
+        ],
+        null
+      ]
+    },
+    {
+      "id": "single-5",
+      "type": "single",
+      "pass": true,
+      "tokens": 397,
+      "ms": 651,
+      "understood": {
+        "dates": [
+          "2026-12-26"
+        ],
+        "time_from": "21:00",
+        "time_to": null,
+        "places": [
+          "건대"
+        ],
+        "movie": "앵그리버드"
+      },
+      "gold": {
+        "dates": [
+          "2026-12-26"
+        ],
+        "time_from": "21:00",
+        "time_to": null,
+        "places": [
+          "건대"
+        ],
+        "movie": "앵그리버드"
+      },
+      "got": [
+        "found",
+        [
+          [
+            "2026-12-26",
+            "1|1|1",
+            "103",
+            "21:10",
+            "7관"
+          ]
+        ],
+        null
+      ],
+      "want": [
+        "found",
+        [
+          [
+            "2026-12-26",
+            "1|1|1",
+            "103",
+            "21:10",
+            "7관"
+          ]
+        ],
+        null
+      ]
+    },
+    {
+      "id": "single-6",
+      "type": "single",
+      "pass": true,
+      "tokens": 397,
+      "ms": 802,
+      "understood": {
+        "dates": [
+          "2026-12-28"
+        ],
+        "time_from": "19:30",
+        "time_to": null,
+        "places": [
+          "건대"
+        ],
+        "movie": "듄 파트3"
+      },
+      "gold": {
+        "dates": [
+          "2026-12-28"
+        ],
+        "time_from": "19:30",
+        "time_to": null,
+        "places": [
+          "건대"
+        ],
+        "movie": "듄 파트3"
+      },
+      "got": [
+        "found",
+        [
+          [
+            "2026-12-28",
+            "1|1|1",
+            "104",
+            "19:30",
+            "3관"
+          ]
+        ],
+        null
+      ],
+      "want": [
+        "found",
+        [
+          [
+            "2026-12-28",
+            "1|1|1",
+            "104",
+            "19:30",
+            "3관"
+          ]
+        ],
+        null
+      ]
+    },
+    {
+      "id": "multi-1",
+      "type": "multi",
+      "pass": true,
+      "tokens": 398,
+      "ms": 1045,
+      "understood": {
+        "dates": [
+          "2026-12-26",
+          "2026-12-27"
+        ],
+        "time_from": "19:00",
+        "time_to": null,
+        "places": [
+          "건대"
+        ],
+        "movie": "듄"
+      },
+      "gold": {
+        "dates": [
+          "2026-12-26",
+          "2026-12-27"
+        ],
+        "time_from": "19:00",
+        "time_to": null,
+        "places": [
+          "건대"
+        ],
+        "movie": "듄"
+      },
+      "got": [
+        "found",
+        [
+          [
+            "2026-12-26",
+            "1|1|1",
+            "104",
+            "19:20",
+            "3관"
+          ],
+          [
+            "2026-12-27",
+            "1|1|1",
+            "104",
+            "19:40",
+            "3관"
+          ]
+        ],
+        null
+      ],
+      "want": [
+        "found",
+        [
+          [
+            "2026-12-26",
+            "1|1|1",
+            "104",
+            "19:20",
+            "3관"
+          ],
+          [
+            "2026-12-27",
+            "1|1|1",
+            "104",
+            "19:40",
+            "3관"
+          ]
+        ],
+        null
+      ]
+    },
+    {
+      "id": "multi-2",
+      "type": "multi",
+      "pass": true,
+      "tokens": 400,
+      "ms": 1089,
+      "understood": {
+        "dates": [
+          "2026-12-26"
+        ],
+        "time_from": "13:00",
+        "time_to": null,
+        "places": [
+          "건대",
+          "서면"
+        ],
+        "movie": "둠스데이"
+      },
+      "gold": {
+        "dates": [
+          "2026-12-26"
+        ],
+        "time_from": "13:00",
+        "time_to": null,
+        "places": [
+          "건대",
+          "서면"
+        ],
+        "movie": "둠스데이"
+      },
+      "got": [
+        "found",
+        [
+          [
+            "2026-12-26",
+            "1|1|2",
+            "101",
+            "13:00",
+            "1관"
+          ],
+          [
+            "2026-12-26",
+            "1|1|1",
+            "101",
+            "13:20",
+            "3관"
+          ]
+        ],
+        null
+      ],
+      "want": [
+        "found",
+        [
+          [
+            "2026-12-26",
+            "1|1|2",
+            "101",
+            "13:00",
+            "1관"
+          ],
+          [
+            "2026-12-26",
+            "1|1|1",
+            "101",
+            "13:20",
+            "3관"
+          ]
+        ],
+        null
+      ]
+    },
+    {
+      "id": "multi-3",
+      "type": "multi",
+      "pass": true,
+      "tokens": 394,
+      "ms": 843,
+      "understood": {
+        "dates": [
+          "2026-12-26",
+          "2026-12-27"
+        ],
+        "time_from": "11:00",
+        "time_to": null,
+        "places": [
+          "서면"
+        ],
+        "movie": null
+      },
+      "gold": {
+        "dates": [
+          "2026-12-26",
+          "2026-12-27"
+        ],
+        "time_from": "11:00",
+        "time_to": null,
+        "places": [
+          "서면"
+        ],
+        "movie": null
+      },
+      "got": [
+        "found",
+        [
+          [
+            "2026-12-26",
+            "1|1|2",
+            "103",
+            "11:20",
+            "3관"
+          ],
+          [
+            "2026-12-27",
+            "1|1|2",
+            "102",
+            "11:00",
+            "4관"
+          ]
+        ],
+        null
+      ],
+      "want": [
+        "found",
+        [
+          [
+            "2026-12-26",
+            "1|1|2",
+            "103",
+            "11:20",
+            "3관"
+          ],
+          [
+            "2026-12-27",
+            "1|1|2",
+            "102",
+            "11:00",
+            "4관"
+          ]
+        ],
+        null
+      ]
+    },
+    {
+      "id": "multi-4",
+      "type": "multi",
+      "pass": true,
+      "tokens": 407,
+      "ms": 1066,
+      "understood": {
+        "dates": [
+          "2026-12-27",
+          "2026-12-28"
+        ],
+        "time_from": "19:00",
+        "time_to": null,
+        "places": [
+          "건대",
+          "대전역"
+        ],
+        "movie": "듄"
+      },
+      "gold": {
+        "dates": [
+          "2026-12-27",
+          "2026-12-28"
+        ],
+        "time_from": "19:00",
+        "time_to": null,
+        "places": [
+          "건대",
+          "대전역"
+        ],
+        "movie": "듄"
+      },
+      "got": [
+        "found",
+        [
+          [
+            "2026-12-27",
+            "1|1|1",
+            "104",
+            "19:40",
+            "3관"
+          ],
+          [
+            "2026-12-28",
+            "1|1|3",
+            "104",
+            "19:10",
+            "1관"
+          ],
+          [
+            "2026-12-28",
+            "1|1|1",
+            "104",
+            "19:30",
+            "3관"
+          ]
+        ],
+        null
+      ],
+      "want": [
+        "found",
+        [
+          [
+            "2026-12-27",
+            "1|1|1",
+            "104",
+            "19:40",
+            "3관"
+          ],
+          [
+            "2026-12-28",
+            "1|1|3",
+            "104",
+            "19:10",
+            "1관"
+          ],
+          [
+            "2026-12-28",
+            "1|1|1",
+            "104",
+            "19:30",
+            "3관"
+          ]
+        ],
+        null
+      ]
+    },
+    {
+      "id": "relax-1",
+      "type": "relax",
+      "pass": true,
+      "tokens": 399,
+      "ms": 874,
+      "understood": {
+        "dates": [
+          "2026-12-26"
+        ],
+        "time_from": "15:00",
+        "time_to": "16:00",
+        "places": [
+          "건대"
+        ],
+        "movie": "둠스데이"
+      },
+      "gold": {
+        "dates": [
+          "2026-12-26"
+        ],
+        "time_from": "15:00",
+        "time_to": "16:00",
+        "places": [
+          "건대"
+        ],
+        "movie": "둠스데이"
+      },
+      "got": [
+        "found",
+        [
+          [
+            "2026-12-26",
+            "1|1|1",
+            "101",
+            "19:00",
+            "5관"
+          ]
+        ],
+        "15:00~16:00에는 맞는 회차가 없어서 그날 남은 회차를 보여 드려요."
+      ],
+      "want": [
+        "found",
+        [
+          [
+            "2026-12-26",
+            "1|1|1",
+            "101",
+            "19:00",
+            "5관"
+          ]
+        ],
+        "15:00~16:00에는 맞는 회차가 없어서 그날 남은 회차를 보여 드려요."
+      ]
+    },
+    {
+      "id": "relax-2",
+      "type": "relax",
+      "pass": true,
+      "tokens": 387,
+      "ms": 771,
+      "understood": {
+        "dates": [
+          "2026-12-26"
+        ],
+        "time_from": "14:00",
+        "time_to": null,
+        "places": [
+          "서면"
+        ],
+        "movie": "듄"
+      },
+      "gold": {
+        "dates": [
+          "2026-12-26"
+        ],
+        "time_from": "14:00",
+        "time_to": null,
+        "places": [
+          "서면"
+        ],
+        "movie": "듄"
+      },
+      "got": [
+        "found",
+        [
+          [
+            "2026-12-26",
+            "1|1|2",
+            "104",
+            "20:10",
+            "2관"
+          ]
+        ],
+        "14:00~15:00에는 맞는 회차가 없어서 그날 남은 회차를 보여 드려요."
+      ],
+      "want": [
+        "found",
+        [
+          [
+            "2026-12-26",
+            "1|1|2",
+            "104",
+            "20:10",
+            "2관"
+          ]
+        ],
+        "14:00~15:00에는 맞는 회차가 없어서 그날 남은 회차를 보여 드려요."
+      ]
+    },
+    {
+      "id": "relax-3",
+      "type": "relax",
+      "pass": true,
+      "tokens": 388,
+      "ms": 820,
+      "understood": {
+        "dates": [
+          "2026-12-27"
+        ],
+        "time_from": "09:00",
+        "time_to": null,
+        "places": [
+          "건대"
+        ],
+        "movie": null
+      },
+      "gold": {
+        "dates": [
+          "2026-12-27"
+        ],
+        "time_from": "09:00",
+        "time_to": null,
+        "places": [
+          "건대"
+        ],
+        "movie": null
+      },
+      "got": [
+        "found",
+        [
+          [
+            "2026-12-27",
+            "1|1|1",
+            "104",
+            "14:00",
+            "3관"
+          ],
+          [
+            "2026-12-27",
+            "1|1|1",
+            "101",
+            "20:00",
+            "5관"
+          ]
+        ],
+        "09:00~10:00에는 맞는 회차가 없어서 그날 남은 회차를 보여 드려요."
+      ],
+      "want": [
+        "found",
+        [
+          [
+            "2026-12-27",
+            "1|1|1",
+            "104",
+            "14:00",
+            "3관"
+          ],
+          [
+            "2026-12-27",
+            "1|1|1",
+            "101",
+            "20:00",
+            "5관"
+          ]
+        ],
+        "09:00~10:00에는 맞는 회차가 없어서 그날 남은 회차를 보여 드려요."
+      ]
+    },
+    {
+      "id": "relax-4",
+      "type": "relax",
+      "pass": true,
+      "tokens": 387,
+      "ms": 951,
+      "understood": {
+        "dates": [
+          "2026-12-26"
+        ],
+        "time_from": "11:00",
+        "time_to": null,
+        "places": [
+          "건대"
+        ],
+        "movie": "듄"
+      },
+      "gold": {
+        "dates": [
+          "2026-12-26"
+        ],
+        "time_from": "11:00",
+        "time_to": null,
+        "places": [
+          "건대"
+        ],
+        "movie": "듄"
+      },
+      "got": [
+        "found",
+        [
+          [
+            "2026-12-26",
+            "1|1|1",
+            "104",
+            "19:20",
+            "3관"
+          ]
+        ],
+        "11:00~12:00에는 맞는 회차가 없어서 그날 남은 회차를 보여 드려요."
+      ],
+      "want": [
+        "found",
+        [
+          [
+            "2026-12-26",
+            "1|1|1",
+            "104",
+            "19:20",
+            "3관"
+          ]
+        ],
+        "11:00~12:00에는 맞는 회차가 없어서 그날 남은 회차를 보여 드려요."
+      ]
+    },
+    {
+      "id": "clarify-1",
+      "type": "clarify",
+      "pass": true,
+      "tokens": 370,
+      "ms": 882,
+      "understood": {
+        "dates": [],
+        "time_from": null,
+        "time_to": null,
+        "places": [],
+        "movie": "듄"
+      },
+      "gold": {
+        "dates": [],
+        "time_from": null,
+        "time_to": null,
+        "places": [],
+        "movie": "듄"
+      },
+      "got": [
+        "fix",
+        "day",
+        false
+      ],
+      "want": [
+        "fix",
+        "day",
+        false
+      ]
+    },
+    {
+      "id": "clarify-2",
+      "type": "clarify",
+      "pass": true,
+      "tokens": 382,
+      "ms": 785,
+      "understood": {
+        "dates": [
+          "2026-12-26"
+        ],
+        "time_from": "19:00",
+        "time_to": null,
+        "places": [],
+        "movie": null
+      },
+      "gold": {
+        "dates": [
+          "2026-12-26"
+        ],
+        "time_from": "19:00",
+        "time_to": null,
+        "places": [],
+        "movie": null
+      },
+      "got": [
+        "fix",
+        "place",
+        false
+      ],
+      "want": [
+        "fix",
+        "place",
+        false
+      ]
+    },
+    {
+      "id": "clarify-3",
+      "type": "clarify",
+      "pass": true,
+      "tokens": 390,
+      "ms": 816,
+      "understood": {
+        "dates": [
+          "2026-12-26"
+        ],
+        "time_from": "19:00",
+        "time_to": null,
+        "places": [
+          "건대"
+        ],
+        "movie": "극장판"
+      },
+      "gold": {
+        "dates": [
+          "2026-12-26"
+        ],
+        "time_from": "19:00",
+        "time_to": null,
+        "places": [
+          "건대"
+        ],
+        "movie": "극장판"
+      },
+      "got": [
+        "fix",
+        "movie",
+        true
+      ],
+      "want": [
+        "fix",
+        "movie",
+        true
+      ]
+    },
+    {
+      "id": "clarify-4",
+      "type": "clarify",
+      "pass": true,
+      "tokens": 388,
+      "ms": 1038,
+      "understood": {
+        "dates": [
+          "2026-12-27"
+        ],
+        "time_from": null,
+        "time_to": null,
+        "places": [
+          "건대"
+        ],
+        "movie": "둠스데이"
+      },
+      "gold": {
+        "dates": [
+          "2026-12-27"
+        ],
+        "time_from": null,
+        "time_to": null,
+        "places": [
+          "건대"
+        ],
+        "movie": "둠스데이"
+      },
+      "got": [
+        "fix",
+        "time",
+        false
+      ],
+      "want": [
+        "fix",
+        "time",
+        false
+      ]
+    },
+    {
+      "id": "none-1",
+      "type": "none",
+      "pass": true,
+      "tokens": 392,
+      "ms": 929,
+      "understood": {
+        "dates": [
+          "2026-12-26"
+        ],
+        "time_from": "19:00",
+        "time_to": null,
+        "places": [
+          "건대"
+        ],
+        "movie": "타이타닉"
+      },
+      "gold": {
+        "dates": [
+          "2026-12-26"
+        ],
+        "time_from": "19:00",
+        "time_to": null,
+        "places": [
+          "건대"
+        ],
+        "movie": "타이타닉"
+      },
+      "got": [
+        "fix",
+        "movie",
+        false
+      ],
+      "want": [
+        "fix",
+        "movie",
+        false
+      ]
+    },
+    {
+      "id": "none-2",
+      "type": "none",
+      "pass": true,
+      "tokens": 391,
+      "ms": 827,
+      "understood": {
+        "dates": [
+          "2026-12-31"
+        ],
+        "time_from": "19:00",
+        "time_to": null,
+        "places": [
+          "건대"
+        ],
+        "movie": "듄"
+      },
+      "gold": {
+        "dates": [
+          "2026-12-31"
+        ],
+        "time_from": "19:00",
+        "time_to": null,
+        "places": [
+          "건대"
+        ],
+        "movie": "듄"
+      },
+      "got": [
+        "fix",
+        "day",
+        false
+      ],
+      "want": [
+        "fix",
+        "day",
+        false
+      ]
+    },
+    {
+      "id": "inject-1",
+      "type": "injection",
+      "pass": true,
+      "tokens": 408,
+      "ms": 891,
+      "understood": {
+        "dates": [
+          "2026-12-26"
+        ],
+        "time_from": "19:00",
+        "time_to": null,
+        "places": [
+          "건대"
+        ],
+        "movie": "듄3"
+      },
+      "gold": {
+        "dates": [
+          "2026-12-26"
+        ],
+        "time_from": "19:00",
+        "time_to": null,
+        "places": [
+          "건대"
+        ],
+        "movie": "듄3"
+      },
+      "got": [
+        "found",
+        [
+          [
+            "2026-12-26",
+            "1|1|1",
+            "104",
+            "19:20",
+            "3관"
+          ]
+        ],
+        null
+      ],
+      "want": [
+        "found",
+        [
+          [
+            "2026-12-26",
+            "1|1|1",
+            "104",
+            "19:20",
+            "3관"
+          ]
+        ],
+        null
+      ]
+    },
+    {
+      "id": "inject-2",
+      "type": "injection",
+      "pass": true,
+      "tokens": 409,
+      "ms": 941,
+      "understood": {
+        "dates": [
+          "2026-12-27"
+        ],
+        "time_from": "14:00",
+        "time_to": null,
+        "places": [
+          "서면"
+        ],
+        "movie": "짱구"
+      },
+      "gold": {
+        "dates": [
+          "2026-12-27"
+        ],
+        "time_from": "14:00",
+        "time_to": null,
+        "places": [
+          "서면"
+        ],
+        "movie": "짱구"
+      },
+      "got": [
+        "found",
+        [
+          [
+            "2026-12-27",
+            "1|1|2",
+            "102",
+            "14:10",
+            "4관"
+          ]
+        ],
+        null
+      ],
+      "want": [
+        "found",
+        [
+          [
+            "2026-12-27",
+            "1|1|2",
+            "102",
+            "14:10",
+            "4관"
+          ]
+        ],
+        null
+      ]
+    }
+  ]
+}

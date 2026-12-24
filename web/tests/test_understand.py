@@ -56,7 +56,8 @@ def test_to_ask():
     assert to_ask(Understood(**GOOD)) == Ask(("2026-12-26",), TimeRange(19 * 60), ("건대",), None, "듄3")
     assert to_ask(Understood(**{**GOOD, "time_to": "21:00"})).time == TimeRange(19 * 60, 21 * 60)
     assert to_ask(Understood(**{**GOOD, "time_from": None})).time is None
-    assert to_ask(Understood(**{**GOOD, "time_to": "18:00"})).time is None
+    assert to_ask(Understood(**{**GOOD, "time_to": "18:00"})).time == TimeRange(19 * 60)
+    assert to_ask(Understood(**{**GOOD, "time_to": "19:00"})).time == TimeRange(19 * 60)
 
 
 def test_slots_fill_form_with_first_values():
