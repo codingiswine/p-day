@@ -108,3 +108,41 @@ def test_now_shows_one_pick():
 def test_now_needs_place():
     r = now_client().get("/today/now", params={"place": ""})
     assert invalid("place", r.text)
+
+
+GOOD = {"dates": ["2026-12-22"], "time_from": "19:00", "time_to": None, "places": ["충장로"], "movie": "듄"}
+
+
+def understood_llm(payload):
+    async def llm(_messages):
+        return json.dumps(payload, ensure_ascii=False), 50
+    return llm
+
+
+def test_ask_result():
+    r = client(llm=understood_llm(GOOD)).get("/today/ask", params={"text": "오늘 저녁 7시 충장로에서 듄"})
+    assert r.status_code == 200 and "저녁 7시 20분" in r.text
+
+
+def test_ask_clarify_fills_slots_and_marks_missing():
+    r = client(llm=understood_llm({**GOOD, "places": []})).get("/today/ask", params={"text": "오늘 저녁 7시 듄"})
+    assert 'value="2026-12-22"' in r.text and 'value="19:00"' in r.text
+    assert invalid("place", r.text)
+
+
+def test_ask_without_llm_or_bad_output():
+    assert "칸으로 입력해 주세요" in client().get("/today/ask", params={"text": "아무거나"}).text
+    r = client(llm=understood_llm({"dates": "x"})).get("/today/ask", params={"text": "아무거나"})
+    assert "문장을 이해하지 못했어요" in r.text
+
+
+def test_ask_blank_text():
+    r = client(llm=understood_llm(GOOD)).get("/today/ask", params={"text": "  "})
+    assert "하고 싶은 걸 적어 주세요." in r.text
+
+
+def test_ask_daily_cap(monkeypatch):
+    monkeypatch.setenv("TODAY_LLM_DAILY_CAP", "1")
+    c = client(llm=understood_llm(GOOD))
+    assert "저녁 7시 20분" in c.get("/today/ask", params={"text": "a"}).text
+    assert "칸으로 입력해 주세요" in c.get("/today/ask", params={"text": "a"}).text

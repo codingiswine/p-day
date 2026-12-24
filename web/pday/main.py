@@ -114,6 +114,29 @@ def create_app(make_deps: Callable[[], Deps] | None = None, llm: Llm | None = No
             return prompt(request, q, result)
         return page(request, "now.html", q=q, pick=result)
 
+    # 문장 입력. LLM은 문장을 칸 값으로 바꾸는 데만 한 번 쓴다. 문장과 좌표는 로그에 남기지 않는다.
+    @app.get("/today/ask", dependencies=[search_limit])
+    async def ask(request: Request, text: str = ""):
+        text = text[:MAX_TEXT]
+        if not text.strip():
+            return prompt(request, Query(), Fix("text", "하고 싶은 걸 적어 주세요."), text)
+        if llm is None or not llm_cap():
+            return prompt(request, Query(), Fix("text", "지금은 문장 해석을 쓸 수 없어요. 아래 칸으로 입력해 주세요."), text)
+        deps = make()
+        try:
+            understood, tokens = await understand(text, deps.now(), llm)
+            log.info("[today] ask tokens=%d", tokens)
+            if understood is None:
+                return prompt(request, Query(), Fix("text", "문장을 이해하지 못했어요. 아래 칸으로 입력해 주세요."), text)
+            result = await find(to_ask(understood), deps)
+        except Exception:
+            log.exception("ask failed")
+            return page(request, "result.html", 502, q=Query(), result=None)
+        q = slots(understood)
+        if isinstance(result, Fix):
+            return prompt(request, q, result, text)
+        return page(request, "result.html", q=q, result=result)
+
     return app
 
 
