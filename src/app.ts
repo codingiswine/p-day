@@ -6,7 +6,6 @@ import { authRouter } from './routes/auth';
 import { moviesRouter } from './routes/movies';
 import { bookingsRouter } from './routes/bookings';
 import { agentRouter } from './routes/agent';
-import { todayRouter } from './routes/today';
 import { perIp } from './middleware/rateLimit';
 
 export const app = express();
@@ -56,8 +55,8 @@ app.use((req, res, next) => {
   next();
 });
 
-// 첫 화면은 P의 하루. 이전 버전(가상 극장 예매)은 /movies부터 그대로 둔다.
-app.use(todayRouter());
+// P의 하루는 web/(FastAPI)로 옮겼다. 이 앱은 이전 버전(가상 극장 예매)만 둔다.
+app.get('/', (_req, res) => res.redirect('/movies'));
 app.get('/support', (_req, res) => res.render('support'));
 // 아이디·비밀번호 찾기는 실제 본인인증 없이 휴대폰 번호만 맞으면 통과하는 모의 흐름이라,
 // 배포 환경에서 열어 두면 아이디와 번호를 아는 사람 누구나 비밀번호를 바꿀 수 있다(계정 탈취).
