@@ -1,0 +1,114 @@
+from datetime import datetime
+
+from pday.models import Cinema, LotteHome, Movie, Place, PlaySeq, Point
+from pday.search import PLACE_NOT_FOUND, Ask, Fix, Found, Query, find, search_form
+from pday.when import TimeRange
+from tests.fakes import fake_deps
+
+MOVIES = (
+    Movie("101", "어벤져스: 둠스데이"), Movie("102", "짱구"), Movie("103", "앵그리버드 3"),
+    Movie("104", "듄: 파트 3"), Movie("105", "극장판 A"), Movie("106", "극장판 B"),
+)
+HOME = LotteHome(
+    (Cinema("g", "건대입구", 37.5404, 127.0700), Cinema("s", "서면", 35.1577, 129.0596)),
+    MOVIES,
+    ("2026-12-22", "2026-12-23"),
+)
+PLACES = {
+    "건대": Place("건대입구역", 37.5405, 127.0695),
+    "서면": Place("서면역", 35.1578, 129.0597),
+    "제주": Place("제주", 33.5, 126.5),
+}
+M = {m.code: m for m in MOVIES}
+
+
+def seq(code, start, screen="1관"):
+    return PlaySeq(start, "23:00", screen, 20, 40, M[code])
+
+
+SEQS = {
+    ("g", "2026-12-22"): [seq("101", "12:10", "5관"), seq("102", "12:30", "10관"), seq("103", "12:35", "7관"),
+                          seq("101", "12:40", "2관"), seq("104", "19:20", "3관")],
+    ("s", "2026-12-22"): [seq("101", "13:00")],
+    ("s", "2026-12-23"): [seq("101", "21:30")],
+}
+
+
+def seqs(cinema_id, date, code):
+    rows = SEQS.get((cinema_id, date), [])
+    if not code:
+        return rows
+    return [PlaySeq(r.start, r.end, r.screen, r.seats_left, r.total_seats) for r in rows if r.movie.code == code]
+
+
+def deps(now=datetime(2026, 12, 22, 9, 0), **kw):
+    return fake_deps(HOME, seqs=seqs, places=PLACES, now=now, **kw)
+
+
+def q(**kw):
+    return Query(**{"day": "오늘", "time": "12시", "place": "건대", **kw})
+
+
+def picks(r):
+    assert isinstance(r, Found), r
+    return [(p.movie.code, p.start) for p in r.picks]
+
+
+async def test_no_movie_gives_three_movies():
+    assert picks(await search_form(q(), deps())) == [("101", "12:10"), ("102", "12:30"), ("103", "12:35")]
+
+
+async def test_movie_given_gives_its_showings():
+    assert picks(await search_form(q(movie="둠스데이"), deps())) == [("101", "12:10"), ("101", "12:40")]
+
+
+async def test_fix_order_and_messages():
+    d = deps()
+    assert (await search_form(q(day=""), d)).field == "day"
+    assert (await search_form(q(time=""), d)).field == "time"
+    assert (await search_form(q(place=""), d)).field == "place"
+    assert (await search_form(q(day="언젠가"), d)).field == "day"
+    assert (await search_form(q(time="아무때나"), d)).field == "time"
+    assert await search_form(q(movie="극장판"), d) == Fix("movie", "어떤 영화인가요?", ("극장판 A", "극장판 B"))
+    assert await search_form(q(movie="타이타닉"), d) == Fix("movie", "지금 롯데시네마에서 상영하는 영화 중에 찾지 못했어요.")
+    assert await search_form(q(place="없는곳"), d) == Fix("place", PLACE_NOT_FOUND)
+    r = await search_form(q(day="12월 31일"), d)
+    assert r.field == "day" and "2026-12-22부터 2026-12-23까지" in r.message
+
+
+async def test_relax_to_rest_of_day():
+    r = await search_form(q(movie="듄", time="오후 3시~4시"), deps())
+    assert picks(r) == [("104", "19:20")]
+    assert r.note == "15:00~16:00에는 맞는 회차가 없어서 그날 남은 회차를 보여 드려요."
+
+
+async def test_no_other_day_when_today_is_over():
+    r = await search_form(q(movie="둠스데이", time="저녁 9시", place="서면"), deps())
+    assert r.picks == () and r.note is None
+
+
+async def test_several_places():
+    r = await find(Ask(("2026-12-22",), TimeRange(13 * 60), ("건대", "서면"), movie="둠스데이"), deps())
+    assert [(p.cinema.name, p.start) for p in r.picks] == [("서면", "13:00")]
+
+
+async def test_today_starts_from_now():
+    r = await search_form(q(), deps(now=datetime(2026, 12, 22, 12, 20)))
+    assert picks(r) == [("102", "12:30"), ("103", "12:35"), ("101", "12:40")]
+
+
+async def test_current_location_skips_geocode():
+    r = await search_form(q(place="현재 위치", lat="37.5405", lng="127.0695"), fake_deps(HOME, seqs=seqs, places={}))
+    assert isinstance(r, Found) and r.origin == Point(37.5405, 127.0695)
+
+
+async def test_no_cinema_within_20km():
+    r = await search_form(q(place="제주"), deps())
+    assert r.picks == () and r.note == "20km 안에 롯데시네마가 없어요. 위치를 바꿔 보세요."
+
+
+async def test_cinema_error_is_skipped():
+    def broken(cinema_id, date, code):
+        raise RuntimeError("down")
+    r = await search_form(q(), fake_deps(HOME, seqs=broken, places=PLACES, now=datetime(2026, 12, 22, 9, 0)))
+    assert r.picks == ()

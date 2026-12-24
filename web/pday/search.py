@@ -1,0 +1,153 @@
+"""칸 값(또는 문장 해석 값)을 검증하고, 가까운 극장의 회차를 모아 결과 규칙으로 고른다."""
+import asyncio
+import math
+from dataclasses import dataclass
+
+from .deps import Deps
+from .geo import haversine_km
+from .match import match_movie
+from .models import Movie, Point
+from .rules import COUNT, Show, pick, take
+from .when import TimeRange, hhmm, parse_day, parse_time
+
+NEAR = 5
+MAX_KM = 20
+MAX_COMBOS = 4  # 날짜 × 장소 조합 상한
+REST_OF_DAY = 30 * 60  # 자정을 넘긴 "25:10" 회차까지
+NEED_PLACE = "위치를 적거나 현재 위치로 채워 주세요."
+PLACE_NOT_FOUND = "그 위치를 찾지 못했어요. 동네 이름이나 건물 이름으로 적어 주세요."
+
+
+@dataclass(frozen=True)
+class Ask:
+    dates: tuple[str, ...]  # "YYYY-MM-DD"
+    time: TimeRange | None
+    places: tuple[str, ...] = ()  # 좌표로 바꿀 위치 글자
+    origin: Point | None = None  # 현재 위치 좌표가 있으면 places 대신 쓴다
+    movie: str | None = None
+
+
+@dataclass(frozen=True)
+class Fix:
+    field: str  # "movie" | "day" | "time" | "place" | "text"
+    message: str
+    options: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class Found:
+    picks: tuple[Show, ...]
+    origin: Point
+    movie: Movie | None
+    note: str | None = None
+
+
+@dataclass(frozen=True)
+class Query:
+    """칸 입력 그대로의 글자."""
+    movie: str = ""
+    day: str = ""
+    time: str = ""
+    place: str = ""
+    lat: str = ""
+    lng: str = ""
+
+
+def coords(lat: str, lng: str) -> Point | None:
+    try:
+        p = Point(float(lat), float(lng))
+    except ValueError:
+        return None
+    ok = math.isfinite(p.lat) and math.isfinite(p.lng) and abs(p.lat) <= 90 and abs(p.lng) <= 180
+    return p if ok else None
+
+
+async def search_form(q: Query, deps: Deps) -> Fix | Found:
+    origin = coords(q.lat, q.lng)
+    if not q.day.strip():
+        return Fix("day", "날짜를 적어 주세요.")
+    if not q.time.strip():
+        return Fix("time", "시간을 적어 주세요.")
+    if not q.place.strip() and origin is None:
+        return Fix("place", NEED_PLACE)
+    day = parse_day(q.day, deps.now())
+    if day is None:
+        return Fix("day", '"오늘", "내일", "12월 25일"처럼 적어 주세요.')
+    time = parse_time(q.time)
+    if time is None:
+        return Fix("time", '"저녁 7시"나 "12시~15시"처럼 적어 주세요.')
+    places = () if origin else (q.place.strip(),)
+    return await find(Ask((day,), time, places, origin, q.movie.strip() or None), deps)
+
+
+async def find(ask: Ask, deps: Deps) -> Fix | Found:
+    if not ask.dates:
+        return Fix("day", "날짜를 적어 주세요.")
+    if ask.time is None:
+        return Fix("time", "시간을 적어 주세요.")
+    if not ask.places and ask.origin is None:
+        return Fix("place", NEED_PLACE)
+
+    home = await deps.home()
+    dates = [d for d in ask.dates if d in home.dates]
+    if not dates:
+        return Fix("day", f"롯데시네마는 {home.dates[0]}부터 {home.dates[-1]}까지 예매할 수 있어요.")
+
+    movie: Movie | None = None
+    if ask.movie:
+        m = match_movie(ask.movie, home.movies)
+        if m.movie is None:
+            if m.candidates:
+                return Fix("movie", "어떤 영화인가요?", tuple(c.name for c in m.candidates))
+            return Fix("movie", "지금 롯데시네마에서 상영하는 영화 중에 찾지 못했어요.")
+        movie = m.movie
+
+    if ask.origin is not None:
+        origins = [ask.origin]
+    else:
+        found = await asyncio.gather(*(deps.geocode(t) for t in ask.places))
+        origins = [Point(p.lat, p.lng) for p in found if p]
+    if not origins:
+        return Fix("place", PLACE_NOT_FOUND)
+
+    dates = dates[:MAX_COMBOS]
+    origins = origins[: max(1, MAX_COMBOS // len(dates))]
+    by_km = sorted(((c, min(haversine_km(o, c) for o in origins)) for c in home.cinemas), key=lambda x: x[1])
+    near = [(c, km) for c, km in by_km if km <= MAX_KM][:NEAR]
+    if not near:
+        return Found((), origins[0], movie, f"{MAX_KM}km 안에 롯데시네마가 없어요. 위치를 바꿔 보세요.")
+
+    now = deps.now()
+    today = now.date().isoformat()
+    memo: dict[str, list[Show]] = {}
+
+    async def shows_on(d: str) -> list[Show]:
+        if d not in memo:
+            code = movie.code if movie else ""
+            lists = await asyncio.gather(*(deps.seqs(c.id, d, code) for c, _ in near), return_exceptions=True)
+            memo[d] = [
+                Show(d, c, km, movie or s.movie, s.start, s.screen, s.seats_left)
+                for (c, km), seqs in zip(near, lists)
+                if not isinstance(seqs, BaseException)  # 한 지점이 실패해도 나머지로 고른다
+                for s in seqs
+                if movie or s.movie
+            ]
+        return memo[d]
+
+    one = movie is None
+
+    async def run(ds: list[str], rest: bool) -> tuple[Show, ...]:
+        picked: list[Show] = []
+        for d in ds:
+            start = max(ask.time.start, now.hour * 60 + now.minute) if d == today else ask.time.start
+            picked += pick(await shows_on(d), start, REST_OF_DAY if rest else ask.time.end, one_per_movie=one)
+        return tuple(take(picked, one, COUNT))
+
+    if picks := await run(dates, False):
+        return Found(picks, origins[0], movie)
+    end = ask.time.end if ask.time.end is not None else ask.time.start + 60
+    if picks := await run(dates, True):
+        note = f"{hhmm(ask.time.start)}~{hhmm(end)}에는 맞는 회차가 없어서 그날 남은 회차를 보여 드려요."
+        return Found(picks, origins[0], movie, note)
+    # ponytail: 다른 날로 넘기지 않는다. 필요하다는 근거가 생기면 다음 예매 가능일을 더 본다.
+    return Found((), origins[0], movie)
