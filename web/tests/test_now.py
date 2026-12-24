@@ -32,8 +32,8 @@ def deps(table=SEQS, now=NOW, calls=None, places=PLACES):
 
 
 def test_estimate_travel():
-    assert estimate_travel(0.5) == Travel("walk", 9)
-    assert estimate_travel(3) == Travel("car", 14)
+    assert estimate_travel(0.5) == Travel("walk", 9, 9)
+    assert estimate_travel(3) == Travel("car", 14, 52)
 
 
 async def test_main_is_nearest_theater_earliest_then_later_options():
