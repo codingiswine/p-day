@@ -60,6 +60,7 @@ summary { cursor: pointer; }
 .best { display: flex; flex-direction: column; gap: 20px; }
 .best h1 { margin: 0; font-size: clamp(30px, 4vw, 44px); font-weight: 600; line-height: 1.35; letter-spacing: -0.03em; }
 .best p { margin: 0; font-size: 18px; line-height: 1.75; color: var(--body-soft); max-width: 36em; }
+.best p strong { color: var(--ink); font-weight: 600; }
 .others h2 { margin: 0 0 8px; font-size: 20px; font-weight: 600; }
 .others details { border-top: 1px solid var(--line); padding: 4px 0; }
 .others details:last-child { border-bottom: 1px solid var(--line); }

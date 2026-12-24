@@ -103,9 +103,10 @@ def test_now_shows_one_pick():
     assert r.status_code == 200
     assert "가짜 영화" in r.text
     assert "13:30에 보세요" in r.text
-    assert "30분 뒤 시작" in r.text
+    assert "<strong>30분 뒤</strong> 시작" in r.text
     assert "cinemaID=1" in r.text
     assert "시작이에요.<br>" in r.text
+    assert "<strong>30분 뒤</strong>" in r.text
 
 
 def test_now_needs_place_next_to_the_button():
