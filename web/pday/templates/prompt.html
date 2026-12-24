@@ -3,7 +3,7 @@
 {% macro invalid(name) %}{% if fix and fix.field == name %} aria-invalid="true" aria-describedby="fix"{% endif %}{% endmacro %}
 <main class="ask">
   {% set now_fix = fix and fix.field == 'now' %}
-  <form id="now" class="now-cta" action="/today/now" method="get" novalidate>
+  <form id="now" class="now-cta" action="/today/now" method="get" autocomplete="off" novalidate>
     <button class="primary" type="submit" data-now>지금 볼 수 있는 영화!!</button>
     <span class="now-hint"{% if now_fix %} hidden{% endif %}>위치만 채우면 가까운 극장에서 지금 출발해 볼 수 있는 가장 빠른 영화를 찾아요.</span>
     <span class="now-place"{% if not now_fix %} hidden{% endif %}>
@@ -25,14 +25,14 @@
     {% endif %}
   </div>
   {% endif %}
-  <form id="free" class="free" action="/today/ask" method="get">
+  <form id="free" class="free" action="/today/ask" method="get" autocomplete="off">
     <label for="text">하고 싶은 걸 그냥 말해 주세요</label>
     <textarea id="text" name="text" maxlength="200" rows="2" placeholder="이번 주말 저녁 7시 이후 건대에서 듄"{{ invalid('text') }}>{{ text }}</textarea>
     <button class="primary" type="submit" data-free>문장으로 찾기</button>
   </form>
   {% if fix and fix.field == 'text' %}<div class="fix" id="fix" role="alert">{{ fix.message }}</div>{% endif %}
   <h1>또는 색칠된 칸을 눌러 바꿔 보세요</h1>
-  <form id="ask" action="/today/movie" method="get" novalidate>
+  <form id="ask" action="/today/movie" method="get" autocomplete="off" novalidate>
     <div class="sentence">
       <div class="row">
         <input class="slot movie" aria-label="영화 이름" name="movie" value="{{ q.movie }}" placeholder="아무"{{ invalid('movie') }}>

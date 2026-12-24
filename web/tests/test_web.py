@@ -183,3 +183,8 @@ def test_ambiguous_place_shows_region_buttons_for_slots_and_lazy_mode():
     assert 'data-fill="place" data-value="전남광주통합특별시 동구 충장로"' in r.text
     r = c.get("/today/now", params={"place": "충장로"})
     assert 'data-fill="now" data-value="경기 고양시 덕양구 충장로"' in r.text
+
+
+def test_reload_does_not_restore_last_inputs():
+    # 브라우저가 새로고침 때 칸 값(위치·현재 위치 좌표)을 되살리지 않게 한다.
+    assert client().get("/").text.count('autocomplete="off"') == 3
