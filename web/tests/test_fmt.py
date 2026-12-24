@@ -1,4 +1,4 @@
-from pday.fmt import km, say_date, wait
+from pday.fmt import clock, km, say_date, wait
 
 
 def test_km():
@@ -14,3 +14,9 @@ def test_wait():
 
 def test_say_date():
     assert say_date("2026-12-26") == "12월 26일"
+
+
+def test_clock():
+    assert clock("저녁 7시~9시") == "19:00~21:00"
+    assert clock("1420") == "14:20"
+    assert clock("아무때나") == "아무때나"

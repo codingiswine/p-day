@@ -56,6 +56,7 @@ def test_movie_result():
     assert "롯데시네마 충장로 9관" in r.text
     assert "12월 22일 19:20" in r.text
     assert "남은 좌석 41석" in r.text
+    assert "오늘 19:00" in r.text  # 입력한 "저녁 7시"를 24시간제로 다시 보여 준다
     assert 'href="https://www.lottecinema.co.kr/NLCHS/Ticketing?movieCd=77' in r.text
     assert 'target="_blank" rel="noopener"' in r.text
 

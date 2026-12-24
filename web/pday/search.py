@@ -75,7 +75,7 @@ async def search_form(q: Query, deps: Deps) -> Fix | Found:
         return Fix("day", '"오늘", "내일", "12월 25일"처럼 적어 주세요.')
     time = parse_time(q.time)
     if time is None:
-        return Fix("time", '"저녁 7시"나 "12시~15시"처럼 적어 주세요.')
+        return Fix("time", '"19:00", "19", "12~15"처럼 적어 주세요.')
     places = () if origin else (q.place.strip(),)
     return await find(Ask((day,), time, places, origin, q.movie.strip() or None), deps)
 

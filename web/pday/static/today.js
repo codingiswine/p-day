@@ -30,6 +30,19 @@
     form.elements.time.addEventListener('input', syncWord);
     syncWord();
 
+    // 숫자만 쓰면 칸을 떠날 때 24시간제로 바꿔 보여 준다: "14" → "14:00", "1420" → "14:20", "12~15" → "12:00~15:00".
+    var to24 = function (s) {
+      var t = s.trim();
+      if (!/^\d{1,4}$/.test(t)) return s;
+      var h = t.length <= 2 ? +t : +t.slice(0, -2), m = t.length <= 2 ? 0 : +t.slice(-2);
+      return h <= 23 && m <= 59 ? String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0') : s;
+    };
+    form.elements.time.addEventListener('blur', function () {
+      var el = form.elements.time;
+      el.value = el.value.split('~').map(to24).join('~');
+      syncWord();
+    });
+
     // 위치를 직접 고치면 현재 위치 좌표는 버린다.
     place.addEventListener('input', function () { lat.value = ''; lng.value = ''; });
 

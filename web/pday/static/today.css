@@ -31,10 +31,10 @@ summary { cursor: pointer; }
 .sentence .row { display: flex; flex-wrap: wrap; align-items: center; column-gap: 14px; }
 .slot { font-size: inherit; font-weight: 600; letter-spacing: inherit; border: 0; border-radius: 10px; padding: 2px 16px; max-width: 100%; field-sizing: content; min-width: 2.9em; }
 .slot::placeholder { opacity: 0.55; color: inherit; }
-.slot.movie { color: var(--movie); background: var(--movie-bg); width: 6.4em; }
-.slot.day { color: var(--time); background: var(--time-bg); width: 2.9em; }
-.slot.time { color: var(--time); background: var(--time-bg); width: 4.6em; }
-.slot.place { color: var(--place); background: var(--place-bg); width: 6.4em; }
+.slot.movie { color: var(--movie); background: var(--movie-bg); min-width: 6.4em; }
+.slot.day { color: var(--time); background: var(--time-bg); min-width: 2.9em; }
+.slot.time { color: var(--time); background: var(--time-bg); min-width: 4.6em; }
+.slot.place { color: var(--place); background: var(--place-bg); min-width: 6.4em; }
 .slot[aria-invalid='true'] { outline: 3px solid var(--ink); outline-offset: 3px; }
 .fix { margin: -24px 0 0; font-size: 17px; line-height: 1.75; }
 .fix .options { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }

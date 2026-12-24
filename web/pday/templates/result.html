@@ -1,10 +1,10 @@
 {% extends "_base.html" %}
 {% block main %}
-{% set back = '/?' ~ ({'movie': q.movie, 'day': q.day, 'time': q.time, 'place': q.place}|urlencode) %}
+{% set back = '/?' ~ ({'movie': q.movie, 'day': q.day, 'time': clock(q.time), 'place': q.place}|urlencode) %}
 {% set is_range = '~' in q.time or '부터' in q.time %}
 <main class="answer">
   <div class="recap">
-    <p><span class="chip movie">{{ (result.movie.name if result and result.movie else q.movie) or '아무' }}</span> 영화를 <span class="chip time">{{ q.day }} {{ q.time }}</span> {{ '사이에' if is_range else '이후에' }} <span class="chip place">{{ q.place or '현재 위치' }}</span> 근처에서</p>
+    <p><span class="chip movie">{{ (result.movie.name if result and result.movie else q.movie) or '아무' }}</span> 영화를 <span class="chip time">{{ q.day }} {{ clock(q.time) }}</span> {{ '사이에' if is_range else '이후에' }} <span class="chip place">{{ q.place or '현재 위치' }}</span> 근처에서</p>
     <a href="{{ back }}">문장 고치기</a>
   </div>
 {% if result is none %}

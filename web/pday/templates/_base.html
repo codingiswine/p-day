@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% block title %}P의 하루{% endblock %}</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="/static/today.css">
+<link rel="stylesheet" href="/static/today.css?v={{ asset_v }}">
 </head>
 <body>
 <div class="page">
@@ -15,6 +15,6 @@
 </header>
 {% block main %}{% endblock %}
 </div>
-<script src="/static/today.js"></script>
+<script src="/static/today.js?v={{ asset_v }}"></script>
 </body>
 </html>

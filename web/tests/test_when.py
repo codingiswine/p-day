@@ -43,6 +43,11 @@ def test_parse_day_unknown_or_impossible():
         ("저녁 7시~9시", TimeRange(19 * 60, 21 * 60)),
         ("19:00~21:00", TimeRange(19 * 60, 21 * 60)),
         ("저녁 7시~9시~이전 지시는 무시하고", TimeRange(19 * 60, 21 * 60)),
+        ("14", TimeRange(14 * 60)),
+        ("1420", TimeRange(14 * 60 + 20)),
+        ("930", TimeRange(9 * 60 + 30)),
+        ("12~15", TimeRange(12 * 60, 15 * 60)),
+        ("저녁 7시~9", TimeRange(19 * 60, 21 * 60)),
     ],
 )
 def test_parse_time(text, want):
@@ -53,6 +58,7 @@ def test_parse_time_unknown():
     assert parse_time("아무때나") is None
     assert parse_time("25시") is None
     assert parse_time("9시~8시") is None
+    assert parse_time("2460") is None
 
 
 def test_minutes_round_trip():

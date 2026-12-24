@@ -45,6 +45,11 @@ def _clock(text: str, pm_default: bool) -> int | None:
     t = text.strip()
     if m := re.fullmatch(r"(\d{1,2}):(\d{2})", t):
         h, minute = int(m[1]), int(m[2])
+    elif re.fullmatch(r"\d{1,4}", t):
+        # 숫자만 쓰면 24시간제로 읽는다: "14" → 14:00, "1420" → 14:20, "930" → 09:30.
+        h, minute = (int(t), 0) if len(t) <= 2 else (int(t[:-2]), int(t[-2:]))
+        if pm_default and h < 12:
+            h += 12
     else:
         m = re.fullmatch(r"(?:오전|오후|저녁|밤|아침|낮)?\s*(\d{1,2})시(?:\s*(\d{1,2})분|\s*반)?", t)
         if not m:
