@@ -17,9 +17,9 @@
   {% set s = pick.show %}
   <section class="best">
     <h1>{{ s.movie.name }}<br>{{ s.start }}에 보세요</h1>
-    <p>롯데시네마 {{ s.cinema.name }} {{ s.screen }}, {{ wait(pick.in_minutes) }} 시작이에요. {{ '걸어서' if pick.travel.mode == 'walk' else '차로' }} 약 {{ pick.travel.minutes }}분({{ km(s.km) }}) 걸려요(거리로 어림한 값). 남은 좌석은 {{ s.seats_left }}석이에요.</p>
-    <div class="actions"><a class="primary" href="{{ booking_url(s.movie) }}" target="_blank" rel="noopener">좌석 고르기</a></div>
-    <p class="sub">좌석 선택과 결제는 롯데시네마 사이트에서 해요. 영화가 미리 골라져 있으니 극장과 시간을 한 번 더 눌러 주세요.</p>
+    <p>롯데시네마 {{ s.cinema.name }} {{ s.screen }}, {{ wait(pick.in_minutes) }} 시작이에요.<br>{{ '걸어서' if pick.travel.mode == 'walk' else '차로' }} 약 {{ pick.travel.minutes }}분({{ km(s.km) }}) 걸려요(거리로 어림한 값). 남은 좌석은 {{ s.seats_left }}석이에요.</p>
+    <div class="actions"><a class="primary" href="{{ cinema_url(s.cinema) }}" target="_blank" rel="noopener">좌석 고르기</a></div>
+    <p class="sub">좌석 선택과 결제는 롯데시네마 사이트에서 해요. 롯데시네마 {{ s.cinema.name }} 상영시간표가 열리면 {{ s.start }}({{ s.screen }})을 눌러 주세요.</p>
   </section>
 {% endif %}
 </main>

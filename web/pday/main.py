@@ -13,7 +13,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
-from .clients.lotte import booking_url
+from .clients.lotte import cinema_url
 from .clients.tmap import format_leg, kakao_map_url
 from .deps import Deps, real_deps
 from .fmt import clock, km, say_date, wait
@@ -56,7 +56,7 @@ def create_app(make_deps: Callable[[], Deps] | None = None, llm: Llm | None = No
 
     templates = Jinja2Templates(directory=BASE / "templates")
     templates.env.globals.update(
-        clock=clock, km=km, wait=wait, say_date=say_date, booking_url=booking_url,
+        clock=clock, km=km, wait=wait, say_date=say_date, cinema_url=cinema_url,
         asset_v=int(time.time()),  # 서버를 다시 띄우면 브라우저가 CSS·JS를 새로 받는다
         legacy_url=os.environ.get("LEGACY_URL", "http://localhost:3000/movies"),
     )

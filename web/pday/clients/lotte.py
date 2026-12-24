@@ -93,9 +93,11 @@ async def get_play_seqs(client: httpx.AsyncClient, cinema_id: str, date: str, mo
     return await _cached(f"seq:{cinema_id}:{date}:{movie_code}", SEQ_TTL, load)
 
 
-def booking_url(movie: Movie) -> str:
-    """영화만 미리 선택된 예매 페이지. 지점·회차까지 고르는 링크는 네이버 제휴 경로뿐이라 쓰지 않는다."""
+def cinema_url(cinema: Cinema) -> str:
+    """롯데시네마의 지점 상세 페이지(그 극장의 상영시간표). 회차를 누르면 그 극장·회차의 좌석 선택으로 바로 넘어간다.
+    예매 페이지(/NLCHS/Ticketing)는 지점을 주소로 받는 경로가 네이버 제휴용뿐이라, 그대로 열면 다른 지점이 골라져 있다."""
+    division, detail, cinema_id = cinema.id.split("|")
     return (
-        "https://www.lottecinema.co.kr/NLCHS/Ticketing"
-        f"?movieCd={quote(movie.code, safe='')}&movieName={quote(movie.name, safe='')}"
+        "https://www.lottecinema.co.kr/NLCHS/Cinema/Detail"
+        f"?divisionCode={quote(division, safe='')}&detailDivisionCode={quote(detail, safe='')}&cinemaID={quote(cinema_id, safe='')}"
     )

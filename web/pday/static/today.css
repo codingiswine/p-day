@@ -20,7 +20,9 @@ input, button { font-family: inherit; }
 summary { cursor: pointer; }
 
 .page { min-height: 100vh; display: flex; flex-direction: column; }
-.top { display: flex; justify-content: space-between; align-items: center; padding: 16px 32px; }
+.top { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 16px 32px; }
+.top .brand { grid-column: 2; }
+.top .side { grid-column: 3; justify-self: end; }
 .top .brand { font-size: 17px; font-weight: 600; text-decoration: none; padding: 10px 0; }
 .top .side { font-size: 15px; text-decoration: none; padding: 12px 0; }
 

@@ -57,7 +57,8 @@ def test_movie_result():
     assert "12월 22일 19:20" in r.text
     assert "남은 좌석 41석" in r.text
     assert "오늘 19:00" in r.text  # 입력한 "저녁 7시"를 24시간제로 다시 보여 준다
-    assert 'href="https://www.lottecinema.co.kr/NLCHS/Ticketing?movieCd=77' in r.text
+    assert 'href="https://www.lottecinema.co.kr/NLCHS/Cinema/Detail?divisionCode=1&amp;detailDivisionCode=1&amp;cinemaID=1' in r.text
+    assert "충장로 시간표에서 12월 22일 → 19:20(9관)" in r.text
     assert 'target="_blank" rel="noopener"' in r.text
 
 
@@ -103,7 +104,8 @@ def test_now_shows_one_pick():
     assert "가짜 영화" in r.text
     assert "13:30에 보세요" in r.text
     assert "30분 뒤 시작" in r.text
-    assert "movieCd=88" in r.text
+    assert "cinemaID=1" in r.text
+    assert "시작이에요.<br>" in r.text
 
 
 def test_now_needs_place_next_to_the_button():

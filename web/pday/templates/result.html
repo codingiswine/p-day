@@ -34,6 +34,7 @@
         <h2><span class="chip movie">{{ p.movie.name }}</span></h2>
         <p>롯데시네마 {{ p.cinema.name }} {{ p.screen }} · <span class="chip time">{{ say_date(p.date) }} {{ p.start }}</span></p>
         <p class="sub">{{ km(p.km) }} · 남은 좌석 {{ p.seats_left }}석</p>
+        <p class="sub">좌석 고르기: 롯데시네마 {{ p.cinema.name }} 시간표에서 {{ say_date(p.date) }} → {{ p.start }}({{ p.screen }})</p>
         <div class="way" id="way-{{ loop.index }}" hidden>
           <div class="tabs" role="tablist">
             <button type="button" role="tab" data-mode="transit" aria-selected="true">대중교통</button>
@@ -44,7 +45,7 @@
         </div>
       </div>
       <div class="actions">
-        <a class="primary" href="{{ booking_url(p.movie) }}" target="_blank" rel="noopener">좌석 고르기</a>
+        <a class="primary" href="{{ cinema_url(p.cinema) }}" target="_blank" rel="noopener">좌석 고르기</a>
         <button type="button" class="ghost" data-way aria-controls="way-{{ loop.index }}" aria-expanded="false"
           data-name="롯데시네마 {{ p.cinema.name }}" data-flat="{{ result.origin.lat }}" data-flng="{{ result.origin.lng }}"
           data-tlat="{{ p.cinema.lat }}" data-tlng="{{ p.cinema.lng }}">가는 길 보기</button>
@@ -52,7 +53,7 @@
     </li>
     {% endfor %}
   </ol>
-  <p class="sub">좌석 선택과 결제는 롯데시네마 사이트에서 해요. 영화가 미리 골라져 있으니 극장과 시간을 한 번 더 눌러 주세요.</p>
+  <p class="sub">좌석 선택과 결제는 롯데시네마 사이트에서 해요. 그 극장의 상영시간표가 열리면 회차를 눌러 주세요.</p>
 {% endif %}
 </main>
 {% endblock %}

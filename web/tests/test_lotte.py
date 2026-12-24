@@ -70,7 +70,7 @@ async def test_error_response_raises():
             await lotte.get_play_seqs(c, "x", "d", "m")
 
 
-def test_booking_url_selects_movie_only():
-    assert lotte.booking_url(Movie("25267", "듄: 파트 3")) == (
-        "https://www.lottecinema.co.kr/NLCHS/Ticketing?movieCd=25267&movieName=%EB%93%84%3A%20%ED%8C%8C%ED%8A%B8%203"
+def test_cinema_url_opens_that_theater():
+    assert lotte.cinema_url(Cinema("1|0001|1004", "건대입구", 37.5, 127.0)) == (
+        "https://www.lottecinema.co.kr/NLCHS/Cinema/Detail?divisionCode=1&detailDivisionCode=0001&cinemaID=1004"
     )
