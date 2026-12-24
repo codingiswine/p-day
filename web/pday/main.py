@@ -137,6 +137,45 @@ def create_app(make_deps: Callable[[], Deps] | None = None, llm: Llm | None = No
             return prompt(request, q, result, text)
         return page(request, "result.html", q=q, result=result)
 
+    # "가는 길 보기". 대중교통은 무료 한도가 작아 이때만 부른다.
+    @app.get("/today/route", dependencies=[route_limit])
+    async def route(flat: str = "", flng: str = "", tlat: str = "", tlng: str = ""):
+        a, target = coords(flat, flng), coords(tlat, tlng)
+        bad = JSONResponse({"error": "잘못된 요청"}, status_code=400)
+        if a is None or target is None:
+            return bad
+        deps = make()
+        # 도착지는 실제 롯데시네마 지점이어야 하고, 이름도 요청값이 아니라 지점 목록에서 가져온다.
+        cinema = next((c for c in (await deps.home()).cinemas if haversine_km(c, target) < 0.05), None)
+        if cinema is None or haversine_km(a, cinema) > ROUTE_MAX_KM:
+            return bad
+
+        key = f"{cinema.id}|{a.lat:.3f}|{a.lng:.3f}"
+        now = time.monotonic()
+        if (hit := route_cache.get(key)) and now - hit[0] < ROUTE_TTL:
+            return hit[1]
+        car, walk = await asyncio.gather(deps.car(a, cinema), deps.walk(a, cinema))
+        # 걸어서 15분 안이면 대중교통을 묻지 않는다. TMAP도 가까우면 결과를 주지 않고, 무료 한도도 아낀다.
+        near = walk is not None and walk.minutes <= 15
+        transit = None if near else await deps.transit(a, cinema)
+        body = {
+            "car": car and {"minutes": car.minutes, "km": car.km, "taxiFare": car.taxi_fare},
+            "walk": walk and {"minutes": walk.minutes, "km": walk.km},
+            "near": near,
+            "transit": [
+                {"minutes": t.minutes, "transfers": t.transfers, "fare": t.fare,
+                 "walkMinutes": t.walk_minutes, "legs": [format_leg(l) for l in t.legs]}
+                for t in transit
+            ] if transit else None,
+            "kakaoUrl": kakao_map_url(f"롯데시네마 {cinema.name}", cinema),
+        }
+        for k in [k for k, v in route_cache.items() if now - v[0] >= ROUTE_TTL]:
+            del route_cache[k]
+        # 대중교통 조회가 실패한 결과는 다시 물을 수 있게 남기지 않는다.
+        if near or transit:
+            route_cache[key] = (now, body)
+        return body
+
     return app
 
 

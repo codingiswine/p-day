@@ -146,3 +146,20 @@ def test_ask_daily_cap(monkeypatch):
     c = client(llm=understood_llm(GOOD))
     assert "저녁 7시 20분" in c.get("/today/ask", params={"text": "a"}).text
     assert "칸으로 입력해 주세요" in c.get("/today/ask", params={"text": "a"}).text
+
+
+def test_route_rejects_non_cinema_far_origin_and_bad_coords():
+    c = client()
+    assert c.get("/today/route", params={"flat": "35.149", "flng": "126.914", "tlat": "37.5", "tlng": "127.0"}).status_code == 400
+    assert c.get("/today/route", params={"flat": "37.5", "flng": "127.0", "tlat": "35.148", "tlng": "126.915"}).status_code == 400
+    assert c.get("/today/route", params={"flat": "abc", "flng": "1", "tlat": "1", "tlng": "1"}).status_code == 400
+
+
+def test_route_name_comes_from_cinema_list():
+    r = client().get("/today/route", params={"name": "<script>", "flat": "35.1491", "flng": "126.9141", "tlat": "35.148", "tlng": "126.915"})
+    assert r.status_code == 200
+    body = r.json()
+    assert body["near"] is True and body["transit"] is None
+    assert body["walk"] == {"minutes": 4, "km": 0.3}
+    assert body["car"] == {"minutes": 3, "km": 0.5, "taxiFare": 4800}
+    assert quote("롯데시네마 충장로") in body["kakaoUrl"] and "script" not in body["kakaoUrl"]
