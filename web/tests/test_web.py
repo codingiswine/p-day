@@ -106,9 +106,15 @@ def test_now_shows_one_pick():
     assert "movieCd=88" in r.text
 
 
-def test_now_needs_place():
+def test_now_needs_place_next_to_the_button():
     r = now_client().get("/today/now", params={"place": ""})
     assert invalid("place", r.text)
+    assert '<span class="now-place">' in r.text  # 버튼 옆 위치 칸이 열려 있다
+    assert "위치를 적거나 현재 위치로 채워 주세요." in r.text
+
+
+def test_home_hides_now_place_until_needed():
+    assert '<span class="now-place" hidden>' in client().get("/").text
 
 
 GOOD = {"dates": ["2026-12-22"], "time_from": "19:00", "time_to": None, "places": ["충장로"], "movie": "듄"}

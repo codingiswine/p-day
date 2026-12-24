@@ -4,6 +4,48 @@
   var status = $('#status');
   var busy = function (btn, label) { btn.disabled = true; btn.textContent = label; };
 
+  // 현재 위치로 위치 칸을 채운다. 두 폼(지금 볼 수 있는 영화, 칸 입력)이 같이 쓴다.
+  var locate = function (placeEl, latEl, lngEl) {
+    if (!navigator.geolocation) { status.textContent = '이 브라우저는 위치를 알려 주지 않아요. 동네 이름을 적어 주세요.'; return; }
+    status.textContent = '현재 위치를 확인하고 있어요…';
+    navigator.geolocation.getCurrentPosition(
+      function (p) {
+        latEl.value = p.coords.latitude.toFixed(6);
+        lngEl.value = p.coords.longitude.toFixed(6);
+        placeEl.value = '현재 위치';
+        status.textContent = '현재 위치로 채웠어요.';
+      },
+      function () { status.textContent = '위치 권한이 없어요. 동네 이름이나 건물 이름을 직접 적어 주세요.'; },
+      { timeout: 10000 }
+    );
+  };
+
+  // 지금 볼 수 있는 영화: 위치가 없으면 버튼 바로 옆에 위치 칸을 연다.
+  var now = $('#now');
+  if (now) {
+    var np = now.elements.place, nlat = now.elements.lat, nlng = now.elements.lng;
+    var box = now.querySelector('.now-place'), hint = now.querySelector('.now-hint');
+    np.addEventListener('input', function () { nlat.value = ''; nlng.value = ''; });
+    now.querySelector('[data-locate]').addEventListener('click', function () { locate(np, nlat, nlng); });
+    now.addEventListener('submit', function (e) {
+      var ask = $('#ask');
+      // 아래 칸에 위치를 이미 적었으면 그걸 쓴다.
+      if (!np.value.trim() && !nlat.value && ask && (ask.elements.place.value.trim() || ask.elements.lat.value)) {
+        np.value = ask.elements.place.value; nlat.value = ask.elements.lat.value; nlng.value = ask.elements.lng.value;
+      }
+      if (!np.value.trim() && !nlat.value) {
+        e.preventDefault();
+        box.hidden = false; hint.hidden = true;
+        np.setAttribute('aria-invalid', 'true');
+        np.focus();
+        status.textContent = '지금 위치를 적거나 현재 위치로 채운 뒤 다시 눌러 주세요.';
+        return;
+      }
+      busy(now.querySelector('[data-now]'), '찾는 중…');
+      status.textContent = '지금 출발해서 볼 수 있는 영화를 찾고 있어요.';
+    });
+  }
+
   // 문장 입력
   var free = $('#free');
   if (free) {
@@ -46,25 +88,11 @@
     // 위치를 직접 고치면 현재 위치 좌표는 버린다.
     place.addEventListener('input', function () { lat.value = ''; lng.value = ''; });
 
-    $('#use-location').addEventListener('click', function () {
-      if (!navigator.geolocation) { status.textContent = '이 브라우저는 위치를 알려 주지 않아요. 동네 이름을 적어 주세요.'; return; }
-      status.textContent = '현재 위치를 확인하고 있어요…';
-      navigator.geolocation.getCurrentPosition(
-        function (p) {
-          lat.value = p.coords.latitude.toFixed(6);
-          lng.value = p.coords.longitude.toFixed(6);
-          place.value = '현재 위치';
-          status.textContent = '현재 위치로 채웠어요.';
-        },
-        function () { status.textContent = '위치 권한이 없어요. 동네 이름이나 건물 이름을 직접 적어 주세요.'; },
-        { timeout: 10000 }
-      );
-    });
+    $('#use-location').addEventListener('click', function () { locate(place, lat, lng); });
 
     form.addEventListener('submit', function (e) {
-      var nowMode = e.submitter && e.submitter.hasAttribute('data-now');
       // 영화 칸은 비워도 된다(아무 영화).
-      var empty = (nowMode ? ['place'] : ['day', 'time', 'place']).filter(function (n) {
+      var empty = ['day', 'time', 'place'].filter(function (n) {
         return !form.elements[n].value.trim() && !(n === 'place' && lat.value);
       });
       ['movie', 'day', 'time', 'place'].forEach(function (n) { form.elements[n].removeAttribute('aria-invalid'); });
@@ -76,8 +104,8 @@
         status.textContent = el.getAttribute('aria-label') + ' 칸을 채워 주세요.';
         return;
       }
-      busy(e.submitter || document.querySelector('button[data-find]'), '찾는 중…');
-      status.textContent = nowMode ? '지금 출발해서 볼 수 있는 영화를 찾고 있어요.' : '가까운 극장의 시간표를 확인하고 있어요.';
+      busy(form.querySelector('[data-find]') || document.querySelector('button[data-find]'), '찾는 중…');
+      status.textContent = '가까운 극장의 시간표를 확인하고 있어요.';
     });
 
     document.querySelectorAll('[data-fill-movie]').forEach(function (b) {
