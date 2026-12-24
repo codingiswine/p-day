@@ -32,7 +32,7 @@
     <li>
       <div>
         <h2><span class="chip movie">{{ p.movie.name }}</span></h2>
-        <p>롯데시네마 {{ p.cinema.name }} {{ p.screen }} · <span class="chip time">{{ say_date(p.date) }} {{ say(p.start) }}</span></p>
+        <p>롯데시네마 {{ p.cinema.name }} {{ p.screen }} · <span class="chip time">{{ say_date(p.date) }} {{ p.start }}</span></p>
         <p class="sub">{{ km(p.km) }} · 남은 좌석 {{ p.seats_left }}석</p>
         <div class="way" id="way-{{ loop.index }}" hidden>
           <div class="tabs" role="tablist">

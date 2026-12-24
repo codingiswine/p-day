@@ -1,13 +1,5 @@
-"""화면 표기."""
+"""화면 표기. 회차 시각은 극장 표기 그대로 24시간제("19:20", 자정을 넘기면 "25:10")로 쓴다."""
 from .geo import round_half_up
-
-
-def say(hhmm_text: str) -> str:
-    """"19:10" → "저녁 7시 10분", 자정 넘긴 "24:30" → "야간 12시 30분"."""
-    h, m = (int(x) for x in hhmm_text.split(":"))
-    h %= 24
-    part = "야간" if h >= 22 or h < 5 else "저녁" if h >= 18 else "오후" if h >= 12 else "오전"
-    return f"{part} {h % 12 or 12}시" + (f" {m}분" if m else "")
 
 
 def km(x: float) -> str:

@@ -54,7 +54,7 @@ def test_movie_result():
     r = client().get("/today/movie", params=Q)
     assert r.status_code == 200
     assert "롯데시네마 충장로 9관" in r.text
-    assert "저녁 7시 20분" in r.text
+    assert "12월 22일 19:20" in r.text
     assert "남은 좌석 41석" in r.text
     assert 'href="https://www.lottecinema.co.kr/NLCHS/Ticketing?movieCd=77' in r.text
     assert 'target="_blank" rel="noopener"' in r.text
@@ -100,7 +100,7 @@ def test_now_shows_one_pick():
     r = now_client().get("/today/now", params={"place": "충장로"})
     assert r.status_code == 200
     assert "가짜 영화" in r.text
-    assert "오후 1시 30분에 보세요" in r.text
+    assert "13:30에 보세요" in r.text
     assert "30분 뒤 시작" in r.text
     assert "movieCd=88" in r.text
 
@@ -121,7 +121,7 @@ def understood_llm(payload):
 
 def test_ask_result():
     r = client(llm=understood_llm(GOOD)).get("/today/ask", params={"text": "오늘 저녁 7시 충장로에서 듄"})
-    assert r.status_code == 200 and "저녁 7시 20분" in r.text
+    assert r.status_code == 200 and "12월 22일 19:20" in r.text
 
 
 def test_ask_clarify_fills_slots_and_marks_missing():
@@ -144,7 +144,7 @@ def test_ask_blank_text():
 def test_ask_daily_cap(monkeypatch):
     monkeypatch.setenv("TODAY_LLM_DAILY_CAP", "1")
     c = client(llm=understood_llm(GOOD))
-    assert "저녁 7시 20분" in c.get("/today/ask", params={"text": "a"}).text
+    assert "12월 22일 19:20" in c.get("/today/ask", params={"text": "a"}).text
     assert "칸으로 입력해 주세요" in c.get("/today/ask", params={"text": "a"}).text
 
 

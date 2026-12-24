@@ -16,7 +16,7 @@ from fastapi.templating import Jinja2Templates
 from .clients.lotte import booking_url
 from .clients.tmap import format_leg, kakao_map_url
 from .deps import Deps, real_deps
-from .fmt import km, say, say_date, wait
+from .fmt import km, say_date, wait
 from .geo import haversine_km
 from .limits import daily_cap, per_ip
 from .now import search_now
@@ -56,7 +56,7 @@ def create_app(make_deps: Callable[[], Deps] | None = None, llm: Llm | None = No
 
     templates = Jinja2Templates(directory=BASE / "templates")
     templates.env.globals.update(
-        say=say, km=km, wait=wait, say_date=say_date, booking_url=booking_url,
+        km=km, wait=wait, say_date=say_date, booking_url=booking_url,
         legacy_url=os.environ.get("LEGACY_URL", "http://localhost:3000/movies"),
     )
     app.mount("/static", StaticFiles(directory=BASE / "static"), name="static")

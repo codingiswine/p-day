@@ -1,11 +1,4 @@
-from pday.fmt import km, say, say_date, wait
-
-
-def test_say():
-    assert say("19:10") == "저녁 7시 10분"
-    assert say("24:30") == "야간 12시 30분"
-    assert say("12:00") == "오후 12시"
-    assert say("09:05") == "오전 9시 5분"
+from pday.fmt import km, say_date, wait
 
 
 def test_km():
