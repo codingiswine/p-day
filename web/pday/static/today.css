@@ -83,3 +83,12 @@ summary { cursor: pointer; }
 .now-list li { border-bottom: 1px solid var(--line); padding: 20px 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; }
 .now-list h2 { margin: 0 0 6px; font-size: 22px; font-weight: 600; letter-spacing: -0.02em; }
 .now-list p { margin: 0; font-size: 17px; line-height: 1.75; color: var(--body-soft); }
+
+/* 문장 입력 */
+.free { display: grid; gap: 10px; }
+.free label { font-size: 18px; font-weight: 500; color: var(--muted); }
+.free textarea { font: inherit; font-size: 20px; line-height: 1.6; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; resize: vertical; }
+.free textarea[aria-invalid="true"] { border-color: var(--movie); }
+.free button { justify-self: start; }
+.note { font-size: 17px; line-height: 1.75; color: var(--body-soft); }
+.now-list .way { margin-top: 12px; }

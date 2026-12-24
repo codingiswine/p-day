@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}P의 하루{% endblock %}</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="/static/today.css">
+</head>
+<body>
+<div class="page">
+<header class="top">
+  <a class="brand" href="/">P의 하루</a>
+  <a class="side" href="{{ legacy_url }}">이전 버전</a>
+</header>
+{% block main %}{% endblock %}
+</div>
+<script src="/static/today.js"></script>
+</body>
+</html>

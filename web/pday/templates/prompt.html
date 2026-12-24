@@ -1,0 +1,53 @@
+{% extends "_base.html" %}
+{% block main %}
+{% macro invalid(name) %}{% if fix and fix.field == name %} aria-invalid="true" aria-describedby="fix"{% endif %}{% endmacro %}
+<main class="ask">
+  <div class="now-cta">
+    <button class="primary" type="submit" form="ask" formaction="/today/now" data-now>지금 볼 수 있는 영화!!</button>
+    <span>위치만 채우면 가까운 극장에서 지금 출발해 볼 수 있는 가장 빠른 영화를 찾아요.</span>
+  </div>
+  <form id="free" class="free" action="/today/ask" method="get">
+    <label for="text">하고 싶은 걸 그냥 말해 주세요</label>
+    <textarea id="text" name="text" maxlength="200" rows="2" placeholder="이번 주말 저녁 7시 이후 건대에서 듄"{{ invalid('text') }}>{{ text }}</textarea>
+    <button class="primary" type="submit" data-free>문장으로 찾기</button>
+  </form>
+  {% if fix and fix.field == 'text' %}<div class="fix" id="fix" role="alert">{{ fix.message }}</div>{% endif %}
+  <h1>또는 색칠된 칸을 눌러 바꿔 보세요</h1>
+  <form id="ask" action="/today/movie" method="get" novalidate>
+    <div class="sentence">
+      <div class="row">
+        <input class="slot movie" aria-label="영화 이름" name="movie" value="{{ q.movie }}" placeholder="아무"{{ invalid('movie') }}>
+        <span>영화를</span>
+      </div>
+      <div class="row">
+        <input class="slot day" aria-label="날짜" name="day" value="{{ q.day }}" placeholder="오늘" required{{ invalid('day') }}>
+        <input class="slot time" aria-label="시간" name="time" value="{{ q.time }}" placeholder="저녁 7시" required{{ invalid('time') }}>
+        <span>이후에</span>
+      </div>
+      <div class="row">
+        <input class="slot place" aria-label="지금 위치" name="place" value="{{ q.place }}" placeholder="동네 이름"{{ invalid('place') }}>
+        <span>근처에서 볼래요.</span>
+      </div>
+    </div>
+    <input type="hidden" name="lat" value="{{ q.lat }}">
+    <input type="hidden" name="lng" value="{{ q.lng }}">
+  </form>
+  {% if fix and fix.field != 'text' %}
+  <div class="fix" id="fix" role="alert">
+    {{ fix.message }}
+    {% if fix.options %}
+    <div class="options">
+      {% for o in fix.options %}<button type="button" class="showing" data-fill-movie="{{ o }}">{{ o }}</button>{% endfor %}
+    </div>
+    {% endif %}
+  </div>
+  {% endif %}
+  <div class="actions">
+    <button class="primary" type="submit" form="ask" data-find>극장 찾기</button>
+    <button type="button" class="ghost place" id="use-location">
+      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="6"></circle><path d="M12 2v4M12 18v4M2 12h4M18 12h4"></path></svg>
+      현재 위치로 채우기</button>
+  </div>
+  <p class="status" id="status" role="status" aria-live="polite"></p>
+</main>
+{% endblock %}

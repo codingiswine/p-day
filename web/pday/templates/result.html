@@ -1,0 +1,58 @@
+{% extends "_base.html" %}
+{% block main %}
+{% set back = '/?' ~ ({'movie': q.movie, 'day': q.day, 'time': q.time, 'place': q.place}|urlencode) %}
+{% set is_range = '~' in q.time or '부터' in q.time %}
+<main class="answer">
+  <div class="recap">
+    <p><span class="chip movie">{{ (result.movie.name if result and result.movie else q.movie) or '아무' }}</span> 영화를 <span class="chip time">{{ q.day }} {{ q.time }}</span> {{ '사이에' if is_range else '이후에' }} <span class="chip place">{{ q.place or '현재 위치' }}</span> 근처에서</p>
+    <a href="{{ back }}">문장 고치기</a>
+  </div>
+{% if result is none %}
+  <section class="best">
+    <h1>극장 정보를<br>불러오지 못했어요</h1>
+    <p>롯데시네마나 위치 서비스가 잠시 응답하지 않아요. 잠시 뒤 다시 시도해 주세요.</p>
+    <div class="actions">
+      <a class="primary" href="">다시 시도</a>
+      <a class="ghost" href="https://www.lottecinema.co.kr/NLCHS/Ticketing" target="_blank" rel="noopener">롯데시네마 예매 페이지</a>
+    </div>
+  </section>
+{% elif not result.picks %}
+  <section class="best">
+    <h1>그 시간엔<br>볼 수 있는 회차가 없어요</h1>
+    <p>{{ result.note or '시간이나 위치를 바꿔 보세요.' }}</p>
+    <div class="actions"><a class="primary" href="{{ back }}">문장 고치기</a></div>
+  </section>
+{% else %}
+  <section class="best">
+    <h1>가까운 극장에서<br>볼 수 있는 회차예요</h1>
+    {% if result.note %}<p class="note">{{ result.note }}</p>{% endif %}
+  </section>
+  <ol class="now-list">
+    {% for p in result.picks %}
+    <li>
+      <div>
+        <h2><span class="chip movie">{{ p.movie.name }}</span></h2>
+        <p>롯데시네마 {{ p.cinema.name }} {{ p.screen }} · <span class="chip time">{{ say_date(p.date) }} {{ say(p.start) }}</span></p>
+        <p class="sub">{{ km(p.km) }} · 남은 좌석 {{ p.seats_left }}석</p>
+        <div class="way" id="way-{{ loop.index }}" hidden>
+          <div class="tabs" role="tablist">
+            <button type="button" role="tab" data-mode="transit" aria-selected="true">대중교통</button>
+            <button type="button" role="tab" data-mode="car" aria-selected="false">자동차</button>
+            <button type="button" role="tab" data-mode="walk" aria-selected="false">도보</button>
+          </div>
+          <div class="way-body" role="tabpanel" aria-live="polite"><p class="sub">길을 찾고 있어요…</p></div>
+        </div>
+      </div>
+      <div class="actions">
+        <a class="primary" href="{{ booking_url(p.movie) }}" target="_blank" rel="noopener">좌석 고르기</a>
+        <button type="button" class="ghost" data-way aria-controls="way-{{ loop.index }}" aria-expanded="false"
+          data-name="롯데시네마 {{ p.cinema.name }}" data-flat="{{ result.origin.lat }}" data-flng="{{ result.origin.lng }}"
+          data-tlat="{{ p.cinema.lat }}" data-tlng="{{ p.cinema.lng }}">가는 길 보기</button>
+      </div>
+    </li>
+    {% endfor %}
+  </ol>
+  <p class="sub">좌석 선택과 결제는 롯데시네마 사이트에서 해요. 영화가 미리 골라져 있으니 극장과 시간을 한 번 더 눌러 주세요.</p>
+{% endif %}
+</main>
+{% endblock %}
