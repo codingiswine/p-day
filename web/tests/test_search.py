@@ -124,3 +124,9 @@ async def test_blank_day_means_today():
     assert picks(await search_form(q(day=""), deps())) == picks(await search_form(q(), deps()))
     r = await find(Ask((), TimeRange(12 * 60), ("건대",)), deps())
     assert {p.date for p in r.picks} == {"2026-12-22"}
+
+
+async def test_today_skips_showings_you_cannot_reach():
+    # 12:05에 건대입구역에서 검색: 걸어서 1분 + 자리에 앉을 여유 5분 → 12:11 전에 시작하는 12:10 회차는 못 봄
+    r = await search_form(q(movie="둠스데이"), deps(now=datetime(2026, 12, 22, 12, 5)))
+    assert picks(r) == [("101", "12:40")]

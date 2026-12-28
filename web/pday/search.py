@@ -4,11 +4,11 @@ import math
 from dataclasses import dataclass, replace
 
 from .deps import Deps
-from .geo import haversine_km
+from .geo import SPARE, estimate_travel, haversine_km
 from .match import match_movie
 from .models import Ambiguous, Movie, Point
 from .rules import COUNT, Show, pick, take
-from .when import TimeRange, hhmm, parse_day, parse_time
+from .when import TimeRange, hhmm, parse_day, parse_time, to_min
 
 NEAR = 5
 MAX_KM = 20
@@ -142,11 +142,21 @@ async def find(ask: Ask, deps: Deps) -> Fix | Found:
 
     one = movie is None
 
+    now_min = now.hour * 60 + now.minute
+
+    def reachable(s: Show) -> bool:
+        # 오늘은 지금 출발해 도착할 수 있는 회차만. 이동 시간은 거리로 어림한다(TMAP 호출 없음).
+        return to_min(s.start) >= now_min + estimate_travel(s.km).minutes + SPARE
+
     async def run(ds: list[str], rest: bool) -> tuple[Show, ...]:
         picked: list[Show] = []
         for d in ds:
-            start = max(ask.time.start, now.hour * 60 + now.minute) if d == today else ask.time.start
-            picked += pick(await shows_on(d), start, REST_OF_DAY if rest else ask.time.end, one_per_movie=one)
+            shows = await shows_on(d)
+            start = ask.time.start
+            if d == today:
+                shows = [s for s in shows if reachable(s)]
+                start = max(start, now_min)
+            picked += pick(shows, start, REST_OF_DAY if rest else ask.time.end, one_per_movie=one)
         return tuple(take(picked, one, COUNT))
 
     if picks := await run(dates, False):
