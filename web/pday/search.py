@@ -7,13 +7,14 @@ from .deps import Deps
 from .fmt import say_date
 from .geo import SPARE, estimate_travel, haversine_km
 from .match import match_movie, movie_key
-from .models import Ambiguous, Movie, Point
+from .models import Ambiguous, Cinema, Movie, Point
 from .rules import COUNT, Show, pick, take
 from .when import TimeRange, hhmm, parse_day, parse_time, to_min
 
 NEAR = 5
 MAX_KM = 20
 MAX_COMBOS = 4  # 날짜 × 장소 조합 상한
+LOTTE_PARALLEL = 8  # 20km 안 전체로 넓히면 수십 곳이라, 롯데에 한꺼번에 보내는 요청 수를 막는다
 REST_OF_DAY = 30 * 60  # 자정을 넘긴 "25:10" 회차까지
 NEED_PLACE = "위치를 적거나 현재 위치로 채워 주세요."
 PLACE_NOT_FOUND = "그 위치를 찾지 못했어요. 동네 이름이나 건물 이름으로 적어 주세요."
@@ -120,31 +121,42 @@ async def find(ask: Ask, deps: Deps) -> Fix | Found:
     dates = dates[:MAX_COMBOS]
     origins = origins[: max(1, MAX_COMBOS // len(dates))]
     by_km = sorted(((c, min(haversine_km(o, c) for o in origins)) for c in home.cinemas), key=lambda x: x[1])
-    near = [(c, km) for c, km in by_km if km <= MAX_KM][:NEAR]
-    if not near:
+    within = [(c, km) for c, km in by_km if km <= MAX_KM]
+    if not within:
         return Found((), origins[0], movie, f"{MAX_KM}km 안에 롯데시네마가 없어요. 위치를 바꿔 보세요.")
+    # 가까운 5곳만 먼저 본다. 거기에 맞는 회차가 없을 때만 20km 안 전체로 넓힌다(롯데 조회가 늘어 느려지므로).
+    tiers = [within[:NEAR]] + ([within] if len(within) > NEAR else [])
+    wide_note = f"가까운 {NEAR}곳에는 맞는 회차가 없어서 {MAX_KM}km 안 극장까지 찾았어요."
 
     now = deps.now()
     today = now.date().isoformat()
-    memo: dict[str, list[Show]] = {}
+    memo: dict[tuple[str, str], list[Show]] = {}  # (지점 id, 날짜) → 회차
 
     # 롯데는 특별관 이름이 붙은 같은 영화("(인피니티비전)어벤져스: 둠스데이")를 다른 코드로 둔다. 함께 조회한다.
     variants: list[Movie | None] = (
         [m for m in home.movies if movie_key(m.name) == movie_key(movie.name)] if movie else [None]
     )
-    jobs = [(c, km, m) for c, km in near for m in variants]
 
-    async def shows_on(d: str) -> list[Show]:
-        if d not in memo:
-            lists = await asyncio.gather(*(deps.seqs(c.id, d, m.code if m else "") for c, _, m in jobs), return_exceptions=True)
-            memo[d] = [
+    gate = asyncio.Semaphore(LOTTE_PARALLEL)
+
+    async def polite(call):
+        async with gate:
+            return await call
+
+    async def shows_on(d: str, cinemas: list[tuple[Cinema, float]]) -> list[Show]:
+        new = [(c, km) for c, km in cinemas if (c.id, d) not in memo]
+        jobs = [(c, km, m) for c, km in new for m in variants]
+        lists = await asyncio.gather(*(polite(deps.seqs(c.id, d, m.code if m else "")) for c, _, m in jobs), return_exceptions=True)
+        for c, _ in new:
+            memo[(c.id, d)] = []
+        for (c, km, m), seqs in zip(jobs, lists):
+            if isinstance(seqs, BaseException):  # 한 지점이 실패해도 나머지로 고른다
+                continue
+            memo[(c.id, d)] += [
                 Show(d, c, km, m or s.movie, s.start, s.screen, s.seats_left, s.end, s.hall, s.grade)
-                for (c, km, m), seqs in zip(jobs, lists)
-                if not isinstance(seqs, BaseException)  # 한 지점이 실패해도 나머지로 고른다
-                for s in seqs
-                if m or s.movie
+                for s in seqs if m or s.movie
             ]
-        return memo[d]
+        return [s for c, _ in cinemas for s in memo[(c.id, d)]]
 
     one = movie is None
 
@@ -154,10 +166,10 @@ async def find(ask: Ask, deps: Deps) -> Fix | Found:
         # 오늘은 지금 출발해 도착할 수 있는 회차만. 이동 시간은 거리로 어림한다(TMAP 호출 없음).
         return to_min(s.start) >= now_min + estimate_travel(s.km).minutes + SPARE
 
-    async def run(ds: list[str], rest: bool) -> tuple[Show, ...]:
+    async def run(ds: list[str], rest: bool, cinemas: list[tuple[Cinema, float]]) -> tuple[Show, ...]:
         picked: list[Show] = []
         for d in ds:
-            shows = await shows_on(d)
+            shows = await shows_on(d, cinemas)
             start = ask.time.start
             if d == today:
                 shows = [s for s in shows if reachable(s)]
@@ -165,15 +177,19 @@ async def find(ask: Ask, deps: Deps) -> Fix | Found:
             picked += pick(shows, start, REST_OF_DAY if rest else ask.time.end, one_per_movie=one)
         return tuple(take(picked, one, COUNT))
 
-    if picks := await run(dates, False):
-        return Found(picks, origins[0], movie)
     end = ask.time.end if ask.time.end is not None else ask.time.start + 60
-    if picks := await run(dates, True):
-        note = f"{hhmm(ask.time.start)}~{hhmm(end)}에는 맞는 회차가 없어서 그날 남은 회차를 보여 드려요."
-        return Found(picks, origins[0], movie, note)
-    # 그날 남은 회차도 없으면 다음 예매 가능일 하루만 더 본다(같은 시간대 → 그날 남은 회차).
+    # 완화 순서: 그 시간대 → 그날 남은 회차 → 다음 예매 가능일 하루. 단계마다 가까운 5곳, 없으면 20km 안 전체.
     later = [d for d in home.dates if d > max(dates)]
-    if later and (picks := await run(later[:1], False) or await run(later[:1], True)):
-        note = f"{say_date(max(dates))}에는 남은 회차가 없어서 다음 날인 {say_date(later[0])} 회차를 보여 드려요."
-        return Found(picks, origins[0], movie, note)
+    stages = [
+        (dates, False, None),
+        (dates, True, f"{hhmm(ask.time.start)}~{hhmm(end)}에는 맞는 회차가 없어서 그날 남은 회차를 보여 드려요."),
+    ]
+    if later:
+        nxt = f"{say_date(max(dates))}에는 남은 회차가 없어서 다음 날인 {say_date(later[0])} 회차를 보여 드려요."
+        stages += [(later[:1], False, nxt), (later[:1], True, nxt)]
+    for ds, rest, note in stages:
+        for cinemas in tiers:
+            if picks := await run(ds, rest, cinemas):
+                wide = wide_note if cinemas is not tiers[0] else None
+                return Found(picks, origins[0], movie, " ".join(n for n in (note, wide) if n) or None)
     return Found((), origins[0], movie)

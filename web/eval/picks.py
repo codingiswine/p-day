@@ -2,6 +2,7 @@
 20km 안 모든 극장·모든 회차를 다 따진 정답과 비교한다. OpenAI·TMAP은 부르지 않는다.
 
   uv run --env-file ../.env python -m eval.picks --before 8e85e53
+  uv run --env-file ../.env python -m eval.picks --before 52c9bf8 --movie 오디세이   # 상영관이 적은 영화 추가
 
 - 정답: 그 날짜에 도착할 수 있고(오늘이면 거리 어림 이동 시간 + 여유 5분) 좌석이 남은 회차 중
   가장 빨리 시작하는 것, 같으면 가까운 것. 정답 기준도 이 규칙과 같은 어림값을 쓴다는 한계가 있다.
@@ -142,6 +143,7 @@ def summary(rows: list[dict]) -> dict:
 async def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--before", required=True, help="비교할 이전 커밋")
+    ap.add_argument("--movie", action="append", default=[], help="사례에 더할 영화(상영관이 적은 영화 등). 여러 번 쓸 수 있다")
     args = ap.parse_args()
 
     with tempfile.TemporaryDirectory() as tmp:
@@ -175,7 +177,7 @@ async def main() -> None:
             # 예매율 1위, 영화 없음, 그리고 특별관 이름이 따로 있는 영화(3번 수정 확인용)
             special = next((re.sub(r"^\([^)]*\)", "", m.name) for m in home.movies if m.name.startswith("(")), None)
             third = special if special and special != plain[0] else plain[1]
-            movies = [plain[0], None, third]
+            movies = [plain[0], None, third] + args.movie
             cases = [
                 {"id": f"{place}|{label}|{movie or 'any'}", "origin": xy, "date": date, "start": start, "movie": movie}
                 for place, xy in origins.items() for label, date, start in times for movie in movies

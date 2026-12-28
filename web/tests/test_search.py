@@ -146,3 +146,32 @@ async def test_special_hall_title_showings_are_included():
     d = fake_deps(home, seqs=lambda c, day, code: rows.get((c, code), []), places=PLACES, now=datetime(2026, 12, 22, 9, 0))
     r = await search_form(q(movie="둠스데이"), d)
     assert [(p.movie.name, p.start) for p in r.picks] == [("(인피니티비전)어벤져스: 둠스데이", "12:15"), ("어벤져스: 둠스데이", "12:40")]
+
+
+def ring(n):
+    """건대입구역에서 북쪽으로 1km 간격 극장 n곳: c1(가장 가까움) … cn."""
+    return tuple(Cinema(f"c{i}", f"극장{i}", 37.5405 + i * 0.009, 127.0695) for i in range(1, n + 1))
+
+
+async def test_widens_to_20km_only_when_nearest_five_have_nothing():
+    home = LotteHome(ring(7), MOVIES, HOME.dates)
+    rows = {"c7": [PlaySeq("19:20", "23:00", "1관", 20, 40)]}  # 7번째로 가까운 극장에만 회차
+    d = fake_deps(home, seqs=lambda c, day, code: rows.get(c, []), places=PLACES, now=datetime(2026, 12, 22, 9, 0))
+    r = await search_form(q(movie="듄", time="19시"), d)
+    assert [(p.cinema.id, p.start) for p in r.picks] == [("c7", "19:20")]
+    assert r.note == "가까운 5곳에는 맞는 회차가 없어서 20km 안 극장까지 찾았어요."
+
+
+async def test_does_not_widen_when_nearest_five_have_a_showing():
+    home = LotteHome(ring(7), MOVIES, HOME.dates)
+    rows = {"c5": [PlaySeq("19:50", "23:00", "1관", 20, 40)], "c7": [PlaySeq("19:20", "23:00", "1관", 20, 40)]}
+    calls = []
+
+    def seqs(c, day, code):
+        calls.append(c)
+        return rows.get(c, [])
+
+    d = fake_deps(home, seqs=seqs, places=PLACES, now=datetime(2026, 12, 22, 9, 0))
+    r = await search_form(q(movie="듄", time="19시"), d)
+    assert [(p.cinema.id, p.start) for p in r.picks] == [("c5", "19:50")]
+    assert "c6" not in calls and "c7" not in calls
