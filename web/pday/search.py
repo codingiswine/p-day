@@ -4,6 +4,7 @@ import math
 from dataclasses import dataclass, replace
 
 from .deps import Deps
+from .fmt import say_date
 from .geo import SPARE, estimate_travel, haversine_km
 from .match import match_movie, movie_key
 from .models import Ambiguous, Movie, Point
@@ -170,5 +171,9 @@ async def find(ask: Ask, deps: Deps) -> Fix | Found:
     if picks := await run(dates, True):
         note = f"{hhmm(ask.time.start)}~{hhmm(end)}에는 맞는 회차가 없어서 그날 남은 회차를 보여 드려요."
         return Found(picks, origins[0], movie, note)
-    # ponytail: 다른 날로 넘기지 않는다. 필요하다는 근거가 생기면 다음 예매 가능일을 더 본다.
+    # 그날 남은 회차도 없으면 다음 예매 가능일 하루만 더 본다(같은 시간대 → 그날 남은 회차).
+    later = [d for d in home.dates if d > max(dates)]
+    if later and (picks := await run(later[:1], False) or await run(later[:1], True)):
+        note = f"{say_date(max(dates))}에는 남은 회차가 없어서 다음 날인 {say_date(later[0])} 회차를 보여 드려요."
+        return Found(picks, origins[0], movie, note)
     return Found((), origins[0], movie)

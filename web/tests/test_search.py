@@ -82,8 +82,14 @@ async def test_relax_to_rest_of_day():
     assert r.note == "15:00~16:00에는 맞는 회차가 없어서 그날 남은 회차를 보여 드려요."
 
 
-async def test_no_other_day_when_today_is_over():
+async def test_next_day_when_that_day_has_nothing_left():
     r = await search_form(q(movie="둠스데이", time="저녁 9시", place="서면"), deps())
+    assert [(p.date, p.start) for p in r.picks] == [("2026-12-23", "21:30")]
+    assert r.note == "12월 22일에는 남은 회차가 없어서 다음 날인 12월 23일 회차를 보여 드려요."
+
+
+async def test_nothing_when_no_later_bookable_day():
+    r = await search_form(q(movie="둠스데이", day="내일", time="밤 11시", place="서면"), deps())
     assert r.picks == () and r.note is None
 
 
