@@ -49,7 +49,7 @@ def create_app(make_deps: Callable[[], Deps] | None = None, llm: Llm | None = No
     make = make_deps or (lambda: real_deps(client))
     if llm is None and os.environ.get("OPENAI_API_KEY"):
         llm = openai_llm(os.environ.get("TODAY_MODEL") or "gpt-5.4-mini")
-    llm_cap = daily_cap(_env_int("TODAY_LLM_DAILY_CAP", 1000))
+    llm_cap = daily_cap(_env_int("TODAY_LLM_DAILY_CAP", 100))  # 공개 서버 비용 상한. 하루 최대 약 100회 × 800토큰
     search_limit = Depends(per_ip(_env_int("TODAY_SEARCH_PER_MIN", 20)))
     route_limit = Depends(per_ip(_env_int("TODAY_ROUTE_PER_MIN", 10)))
     route_cache: dict[str, tuple[float, dict]] = {}

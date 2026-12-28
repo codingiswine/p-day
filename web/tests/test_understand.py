@@ -63,3 +63,21 @@ def test_to_ask():
 def test_slots_fill_form_with_first_values():
     u = Understood(**{**GOOD, "dates": ["2026-12-26", "2026-12-27"], "time_to": "21:00"})
     assert slots(u) == Query(movie="듄3", day="2026-12-26", time="19:00~21:00", place="건대")
+
+
+async def test_openai_llm_caps_output_tokens(monkeypatch):
+    """공개 서버 비용 상한: 호출마다 출력 토큰을 막는다."""
+    import openai
+    from types import SimpleNamespace as NS
+
+    from pday.understand import MAX_OUTPUT_TOKENS, openai_llm
+
+    seen = {}
+
+    async def create(**kw):
+        seen.update(kw)
+        return NS(choices=[NS(message=NS(content="{}"))], usage=NS(total_tokens=5))
+
+    monkeypatch.setattr(openai, "AsyncOpenAI", lambda: NS(chat=NS(completions=NS(create=create))))
+    assert await openai_llm("m")([]) == ("{}", 5)
+    assert seen["max_completion_tokens"] == MAX_OUTPUT_TOKENS

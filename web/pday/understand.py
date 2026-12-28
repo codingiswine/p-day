@@ -11,6 +11,7 @@ from .search import Ask, Query
 from .when import parse_time
 
 MAX_TEXT = 200
+MAX_OUTPUT_TOKENS = 300  # 호출 1회 비용 상한
 Llm = Callable[[list[dict]], Awaitable[tuple[str, int]]]  # 메시지 → (응답 JSON 글자, 토큰 수)
 
 _DATE = Annotated[str, Field(pattern=r"^\d{4}-\d{2}-\d{2}$")]
@@ -97,6 +98,8 @@ def openai_llm(model: str) -> Llm:
             model=model,
             messages=messages,
             response_format={"type": "json_schema", "json_schema": {"name": "understood", "strict": True, "schema": SCHEMA}},
+            # 평가 22개에서 호출 1회 최대 409토큰(입력 포함). 출력이 이보다 길면 잘린 JSON이 되어 칸 입력으로 안내한다.
+            max_completion_tokens=MAX_OUTPUT_TOKENS,
         )
         return r.choices[0].message.content or "", (r.usage.total_tokens if r.usage else 0)
 
