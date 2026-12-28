@@ -2,6 +2,7 @@
 받은 데이터는 저장하지 않고 메모리에만 잠깐 둔다."""
 import json
 import time
+from datetime import date
 from collections.abc import Awaitable, Callable
 from typing import Any
 from urllib.parse import quote
@@ -65,9 +66,16 @@ async def get_home(client: httpx.AsyncClient) -> LotteHome:
                 f'{c["DivisionCode"]}|{c["DetailDivisionCode"]}|{c["CinemaID"]}',
                 c["CinemaNameKR"], float(c["Latitude"]), float(c["Longitude"]),
             ))
+        # 개봉한 영화 먼저, 그 안에서 예매율 높은 순. 롯데 목록 순서는 예매율 순이 아니고,
+        # 개봉 전 영화가 사전 예매로 예매율 1위일 수 있다(2026-12-28: 1월 13일 개봉작이 1위).
+        today = date.today().isoformat()
+
+        def order(m: dict) -> tuple[bool, float]:
+            return (str(m.get("ReleaseDate") or "")[:10] > today, -float(m.get("BookingRate") or 0))
+
         movies = tuple(
             Movie(str(m["RepresentationMovieCode"]), m["MovieNameKR"])
-            for m in d["Movies"]["Movies"]["Items"]
+            for m in sorted(d["Movies"]["Movies"]["Items"], key=order)
             if m["RepresentationMovieCode"] != "AD"
         )
         dates = tuple(str(x["PlayDate"])[:10] for x in d["MoviePlayDates"]["Items"]["Items"])

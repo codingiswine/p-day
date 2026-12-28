@@ -85,3 +85,19 @@ async def test_play_seq_hall_and_grade():
     async with httpx.AsyncClient() as c:
         s = await lotte.get_play_seqs(c, "1|0004|10", "2026-12-22", "77")
     assert (s[0].hall, s[0].grade) == ("샤롯데", "12")
+
+
+@respx.mock
+async def test_home_movies_by_booking_rate():
+    # 롯데 목록 순서는 예매율 순이 아니다(2026-12-28 첫 항목이 예매율 0.08% 영화).
+    # 개봉 전 영화는 사전 예매로 1위일 수 있지만 오늘 회차가 없으니 개봉한 영화 뒤에 둔다.
+    home = {**HOME, "Movies": {"Movies": {"Items": [
+        {"RepresentationMovieCode": "1", "MovieNameKR": "적은 영화", "BookingRate": 0.08, "ReleaseDate": "2026-08-05 오전 12:00:00"},
+        {"RepresentationMovieCode": "2", "MovieNameKR": "많은 영화", "BookingRate": 13.59, "ReleaseDate": "2026-12-16 오전 12:00:00"},
+        {"RepresentationMovieCode": "4", "MovieNameKR": "개봉 전", "BookingRate": 14.43, "ReleaseDate": "2099-01-13 오전 12:00:00"},
+        {"RepresentationMovieCode": "3", "MovieNameKR": "정보 없음"},
+    ]}}}
+    respx.post(lotte.URL).mock(return_value=httpx.Response(200, json=home))
+    async with httpx.AsyncClient() as c:
+        h = await lotte.get_home(c)
+    assert [m.name for m in h.movies] == ["많은 영화", "적은 영화", "정보 없음", "개봉 전"]

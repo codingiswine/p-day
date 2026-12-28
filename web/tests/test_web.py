@@ -208,3 +208,9 @@ def test_result_shows_hall_end_and_grade():
     assert "롯데시네마 충장로 4관 샤롯데" in r.text
     assert "12월 22일 19:20~22:01" in r.text
     assert "12세 이상" in r.text
+
+
+def test_home_example_skips_special_hall_title():
+    home = LotteHome(HOME.cinemas, (Movie("9", "(인피니티비전)듄: 파트 3"), Movie("77", "듄: 파트 3")), HOME.dates)
+    r = client(fake_deps(home, seqs=seqs, places=PLACES, now=NOW)).get("/")
+    assert 'value="듄: 파트 3"' in r.text

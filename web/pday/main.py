@@ -81,9 +81,9 @@ def create_app(make_deps: Callable[[], Deps] | None = None, llm: Llm | None = No
         # "문장 고치기"로 돌아오면 쓴 값을 그대로 채운다.
         if movie is not None:
             return prompt(request, Query(_s(movie), _s(day), _s(time), _s(place)))
-        # 첫 화면 예시는 지금 예매율 1위 영화. 롯데가 안 되면 빈칸으로 둔다.
+        # 첫 화면 예시는 지금 예매율 1위 영화(특별관 이름이 붙은 항목은 건너뜀). 롯데가 안 되면 빈칸으로 둔다.
         try:
-            example = (await make().home()).movies[0].name
+            example = next(m.name for m in (await make().home()).movies if not m.name.startswith("("))
         except Exception:
             example = ""
         return prompt(request, Query(example, "오늘", "19:00", ""))
