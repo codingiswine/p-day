@@ -5,7 +5,7 @@ from dataclasses import dataclass, replace
 
 from .deps import Deps
 from .geo import SPARE, estimate_travel, haversine_km
-from .match import match_movie
+from .match import match_movie, movie_key
 from .models import Ambiguous, Movie, Point
 from .rules import COUNT, Show, pick, take
 from .when import TimeRange, hhmm, parse_day, parse_time, to_min
@@ -127,16 +127,21 @@ async def find(ask: Ask, deps: Deps) -> Fix | Found:
     today = now.date().isoformat()
     memo: dict[str, list[Show]] = {}
 
+    # 롯데는 특별관 이름이 붙은 같은 영화("(인피니티비전)어벤져스: 둠스데이")를 다른 코드로 둔다. 함께 조회한다.
+    variants: list[Movie | None] = (
+        [m for m in home.movies if movie_key(m.name) == movie_key(movie.name)] if movie else [None]
+    )
+    jobs = [(c, km, m) for c, km in near for m in variants]
+
     async def shows_on(d: str) -> list[Show]:
         if d not in memo:
-            code = movie.code if movie else ""
-            lists = await asyncio.gather(*(deps.seqs(c.id, d, code) for c, _ in near), return_exceptions=True)
+            lists = await asyncio.gather(*(deps.seqs(c.id, d, m.code if m else "") for c, _, m in jobs), return_exceptions=True)
             memo[d] = [
-                Show(d, c, km, movie or s.movie, s.start, s.screen, s.seats_left)
-                for (c, km), seqs in zip(near, lists)
+                Show(d, c, km, m or s.movie, s.start, s.screen, s.seats_left)
+                for (c, km, m), seqs in zip(jobs, lists)
                 if not isinstance(seqs, BaseException)  # 한 지점이 실패해도 나머지로 고른다
                 for s in seqs
-                if movie or s.movie
+                if m or s.movie
             ]
         return memo[d]
 

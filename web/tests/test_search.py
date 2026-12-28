@@ -130,3 +130,13 @@ async def test_today_skips_showings_you_cannot_reach():
     # 12:05에 건대입구역에서 검색: 걸어서 1분 + 자리에 앉을 여유 5분 → 12:11 전에 시작하는 12:10 회차는 못 봄
     r = await search_form(q(movie="둠스데이"), deps(now=datetime(2026, 12, 22, 12, 5)))
     assert picks(r) == [("101", "12:40")]
+
+
+async def test_special_hall_title_showings_are_included():
+    # 롯데는 "(인피니티비전)어벤져스: 둠스데이"를 다른 영화 코드로 둔다. 같은 영화로 보고 함께 조회한다.
+    special = Movie("201", "(인피니티비전)어벤져스: 둠스데이")
+    home = LotteHome(HOME.cinemas, MOVIES + (special,), HOME.dates)
+    rows = {("g", "101"): [PlaySeq("12:40", "23:00", "2관", 20, 40)], ("g", "201"): [PlaySeq("12:15", "23:00", "수퍼플렉스", 20, 40)]}
+    d = fake_deps(home, seqs=lambda c, day, code: rows.get((c, code), []), places=PLACES, now=datetime(2026, 12, 22, 9, 0))
+    r = await search_form(q(movie="둠스데이"), d)
+    assert [(p.movie.name, p.start) for p in r.picks] == [("(인피니티비전)어벤져스: 둠스데이", "12:15"), ("어벤져스: 둠스데이", "12:40")]

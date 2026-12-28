@@ -30,7 +30,7 @@ def match_movie(query: str, movies: tuple[Movie, ...]) -> MovieMatch:
     exact = [m for m in movies if _norm(m.name) == q]
     hits = exact or [m for m in movies if q in _norm(m.name) or _norm(m.name) in q]
     # 특별관 이름이 붙은 같은 영화는 일반 상영을 고른다.
-    # ponytail: 특별관 회차는 빠진다. 필요하면 같은 이름의 코드를 모두 조회한다.
+    # 특별관 이름이 붙은 코드의 회차는 검색(search.find)에서 함께 조회한다.
     plain = [m for m in hits if not m.name.startswith("(")]
     by_name = list({_norm(m.name): m for m in (plain or hits)}.values())
     if len(by_name) == 1:
