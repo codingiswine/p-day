@@ -1,0 +1,29 @@
+name: lotte-live
+
+# 롯데시네마 공개 조회 주소의 응답 구조가 바뀌었는지 매일 확인한다. 실패하면 GitHub가 메일로 알린다.
+on:
+  schedule:
+    - cron: "0 0 * * *"  # 매일 09:00 KST
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/lotte.yml
+      - web/tests/test_lotte_live.py
+      - web/pday/clients/lotte.py
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv run --python 3.12 pytest -q tests/test_lotte_live.py
+        env:
+          LOTTE_LIVE: "1"
