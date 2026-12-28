@@ -56,7 +56,7 @@ async def search_now(place: str, lat: str, lng: str, deps: Deps) -> Fix | list[N
             (s for s in seqs if s.movie and s.seats_left > 0 and to_min(s.start) >= now_min + travel.minutes + SPARE),
             key=lambda s: to_min(s.start),
         )
-        found = [NowPick(Show(today, cinema, km, s.movie, s.start, s.screen, s.seats_left), to_min(s.start) - now_min, travel) for s in ok]
+        found = [NowPick(Show(today, cinema, km, s.movie, s.start, s.screen, s.seats_left, s.end, s.hall, s.grade), to_min(s.start) - now_min, travel) for s in ok]
         reachable += found
         if main is None and found:
             main = found[0]

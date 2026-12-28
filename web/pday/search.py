@@ -138,7 +138,7 @@ async def find(ask: Ask, deps: Deps) -> Fix | Found:
         if d not in memo:
             lists = await asyncio.gather(*(deps.seqs(c.id, d, m.code if m else "") for c, _, m in jobs), return_exceptions=True)
             memo[d] = [
-                Show(d, c, km, m or s.movie, s.start, s.screen, s.seats_left)
+                Show(d, c, km, m or s.movie, s.start, s.screen, s.seats_left, s.end, s.hall, s.grade)
                 for (c, km, m), seqs in zip(jobs, lists)
                 if not isinstance(seqs, BaseException)  # 한 지점이 실패해도 나머지로 고른다
                 for s in seqs

@@ -85,6 +85,7 @@ async def get_play_seqs(client: httpx.AsyncClient, cinema_id: str, date: str, mo
             PlaySeq(
                 s["StartTime"], s["EndTime"], s["ScreenNameKR"], int(s["BookingSeatCount"]), int(s["TotalSeatCount"]),
                 None if movie_code else Movie(str(s["RepresentationMovieCode"]), s["MovieNameKR"]),
+                s.get("ScreenDivisionNameKR") or "", str(s.get("ViewGradeNameKR") or ""),
             )
             for s in items
         ]

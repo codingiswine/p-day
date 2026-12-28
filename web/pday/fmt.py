@@ -24,3 +24,15 @@ def wait(minutes: int) -> str:
 
 def say_date(ymd: str) -> str:
     return f"{int(ymd[5:7])}월 {int(ymd[8:10])}일"
+
+
+def grade(g: str) -> str:
+    """롯데 관람등급 표기: "전체" → "전체 관람가", "12" → "12세 이상"."""
+    if g == "전체":
+        return "전체 관람가"
+    return f"{g}세 이상" if g.isdigit() else g
+
+
+def room(screen: str, hall: str) -> str:
+    """"4관" + "샤롯데" → "4관 샤롯데". 일반관이거나 관 이름에 이미 있으면("2관 샤롯데") 관 이름만."""
+    return f"{screen} {hall}" if hall and hall != "일반" and hall not in screen else screen

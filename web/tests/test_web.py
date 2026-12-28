@@ -198,3 +198,13 @@ def test_date_slot_has_calendar_and_after_word_is_its_own_span():
     html = client().get("/").text
     assert '<input type="date" class="day-pick"' in html
     assert '<span class="after">이후에</span>' in html  # 스크립트가 이 글자만 바꾼다(날짜 칸을 덮어쓰지 않게)
+
+
+def test_result_shows_hall_end_and_grade():
+    def fancy(_cinema_id, _date, code):
+        return [PlaySeq("19:20", "22:01", "4관", 41, 43, None if code else Movie("77", "듄: 파트 3"), hall="샤롯데", grade="12")]
+    d = fake_deps(HOME, seqs=fancy, places=PLACES, now=NOW)
+    r = client(d).get("/today/movie", params=Q)
+    assert "롯데시네마 충장로 4관 샤롯데" in r.text
+    assert "12월 22일 19:20~22:01" in r.text
+    assert "12세 이상" in r.text

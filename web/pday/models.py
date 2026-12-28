@@ -43,6 +43,8 @@ class PlaySeq:
     seats_left: int
     total_seats: int
     movie: Movie | None = None  # 영화 코드를 비워 지점의 모든 영화를 받을 때만 채운다
+    hall: str = ""  # 상영관 종류: "일반", "샤롯데", "수퍼MX4D"…
+    grade: str = ""  # 관람등급: "전체", "12", "15"…
 
 
 @dataclass(frozen=True)

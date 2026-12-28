@@ -19,6 +19,9 @@ class Show:
     start: str
     screen: str
     seats_left: int
+    end: str = ""
+    hall: str = ""
+    grade: str = ""
 
 
 def take(shows: list[Show], one_per_movie: bool, count: int) -> list[Show]:

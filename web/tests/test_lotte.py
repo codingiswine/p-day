@@ -74,3 +74,14 @@ def test_cinema_url_opens_that_theater():
     assert lotte.cinema_url(Cinema("1|0001|1004", "건대입구", 37.5, 127.0)) == (
         "https://www.lottecinema.co.kr/NLCHS/Cinema/Detail?divisionCode=1&detailDivisionCode=0001&cinemaID=1004"
     )
+
+
+@respx.mock
+async def test_play_seq_hall_and_grade():
+    respx.post(lotte.URL).mock(return_value=httpx.Response(200, json={"IsOK": "true", "PlaySeqs": {"Items": [
+        {"StartTime": "19:20", "EndTime": "22:01", "ScreenNameKR": "4관", "BookingSeatCount": 41, "TotalSeatCount": 43,
+         "ScreenDivisionNameKR": "샤롯데", "ViewGradeNameKR": "12"},
+    ]}}))
+    async with httpx.AsyncClient() as c:
+        s = await lotte.get_play_seqs(c, "1|0004|10", "2026-12-22", "77")
+    assert (s[0].hall, s[0].grade) == ("샤롯데", "12")

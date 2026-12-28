@@ -32,8 +32,8 @@
     <li>
       <div>
         <h2><span class="chip movie">{{ p.movie.name }}</span></h2>
-        <p>롯데시네마 {{ p.cinema.name }} {{ p.screen }} · <span class="chip time">{{ say_date(p.date) }} {{ p.start }}</span></p>
-        <p class="sub">{{ km(p.km) }} · 남은 좌석 {{ p.seats_left }}석</p>
+        <p>롯데시네마 {{ p.cinema.name }} {{ room(p.screen, p.hall) }} · <span class="chip time">{{ say_date(p.date) }} {{ p.start }}{% if p.end %}~{{ p.end }}{% endif %}</span></p>
+        <p class="sub">{% if p.grade %}{{ grade(p.grade) }} · {% endif %}{{ km(p.km) }} · 남은 좌석 {{ p.seats_left }}석</p>
         <p class="sub">좌석 고르기: 롯데시네마 {{ p.cinema.name }} 시간표에서 {{ say_date(p.date) }} → {{ p.start }}({{ p.screen }})</p>
         <div class="way" id="way-{{ loop.index }}" hidden>
           <div class="tabs" role="tablist">
