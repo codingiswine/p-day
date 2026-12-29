@@ -16,7 +16,7 @@ jobs:
         working-directory: web
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       # ponytail: no API keys here on purpose; tests mock every external call (respx)
       - run: uv run --python 3.12 pytest -q
 
@@ -29,6 +29,6 @@ jobs:
         working-directory: web
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - run: uv export --frozen --no-hashes --no-emit-project --all-groups > /tmp/req.txt
       - run: uvx pip-audit@2.10.1 -r /tmp/req.txt --disable-pip --no-deps
