@@ -149,3 +149,18 @@ async def test_one_address_with_a_different_name_is_not_used():
         "documents": [{"place_name": "중앙역 부산1호선", "y": "35.10", "x": "129.03"}]}))
     async with httpx.AsyncClient() as c:
         assert await kakao.geocode(c, "부산 중앙로") == Place("중앙역 부산1호선", 35.10, 129.03)
+
+
+XSS = "<img src=x onerror=alert(1)>"
+
+
+@respx.mock
+async def test_numbers_from_tmap_are_numbers_or_dropped():
+    # 화면은 이 값을 innerHTML에 넣는다. 숫자가 아니면 경로를 버려 카카오맵 링크로 대신한다.
+    respx.post(tmap.CAR_URL).mock(return_value=httpx.Response(200, json={
+        "features": [{"properties": {"totalTime": "780", "totalDistance": 4400, "taxiFare": XSS}}]}))
+    respx.post(tmap.TRANSIT_URL).mock(return_value=httpx.Response(200, json={"metaData": {"plan": {"itineraries": [{
+        "totalTime": 900, "transferCount": XSS, "fare": {"regular": {"totalFare": 1500}}, "totalWalkTime": 60, "legs": []}]}}}))
+    async with httpx.AsyncClient() as c:
+        assert await tmap.car_route(c, A, B) is None
+        assert await tmap.transit_routes(c, A, B) is None

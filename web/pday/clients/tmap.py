@@ -59,8 +59,23 @@ def _ends(a, b) -> dict:
     return {"startX": str(a.lng), "startY": str(a.lat), "endX": str(b.lng), "endY": str(b.lat)}
 
 
-def _mins(seconds: float) -> int:
-    return max(1, round_half_up(seconds / 60))
+def _num(x) -> float:
+    """TMAP 숫자 칸. 화면이 innerHTML로 그리므로 숫자가 아니면 버린다(ValueError)."""
+    if isinstance(x, bool) or not isinstance(x, (int, float)):
+        raise ValueError(x)
+    return x
+
+
+def _opt(x) -> int | None:
+    """요금처럼 없거나 0일 수 있는 칸. 0은 "정보 없음"으로 본다."""
+    return int(_num(x)) or None if x is not None else None
+
+
+def _mins(seconds) -> int:
+    return max(1, round_half_up(_num(seconds) / 60))
+
+
+_BAD = (KeyError, TypeError, ValueError, AttributeError)
 
 
 def _props(d: dict | None) -> dict | None:
@@ -70,17 +85,19 @@ def _props(d: dict | None) -> dict | None:
 
 async def car_route(client: httpx.AsyncClient, a, b) -> CarRoute | None:
     p = _props(await _post(client, CAR_URL, {**_ends(a, b), "totalValue": 2}, os.environ.get("TMAP_APP_KEY")))
-    if not p:
+    try:
+        return CarRoute(_mins(p["totalTime"]), _num(p["totalDistance"]) / 1000, _opt(p.get("taxiFare"))) if p else None
+    except _BAD:
         return None
-    return CarRoute(_mins(p["totalTime"]), p["totalDistance"] / 1000, p.get("taxiFare") or None)
 
 
 async def walk_route(client: httpx.AsyncClient, a, b) -> WalkRoute | None:
     body = {**_ends(a, b), "startName": "출발", "endName": "도착"}
     p = _props(await _post(client, WALK_URL, body, os.environ.get("TMAP_APP_KEY")))
-    if not p:
+    try:
+        return WalkRoute(_mins(p["totalTime"]), _num(p["totalDistance"]) / 1000) if p else None
+    except _BAD:
         return None
-    return WalkRoute(_mins(p["totalTime"]), p["totalDistance"] / 1000)
 
 
 async def transit_routes(client: httpx.AsyncClient, a, b) -> tuple[TransitRoute, ...] | None:
@@ -90,21 +107,24 @@ async def transit_routes(client: httpx.AsyncClient, a, b) -> tuple[TransitRoute,
     its = (((d or {}).get("metaData") or {}).get("plan") or {}).get("itineraries")
     if not isinstance(its, list):
         return None
-    return tuple(
-        TransitRoute(
-            _mins(it["totalTime"]),
-            it.get("transferCount") or 0,
-            # 지하철이 섞인 경로는 요금이 0으로 온다. 0원으로 보여 주지 않는다.
-            ((it.get("fare") or {}).get("regular") or {}).get("totalFare") or None,
-            round_half_up((it.get("totalWalkTime") or 0) / 60),
-            tuple(
-                TransitLeg(l["mode"], l.get("route"), l.get("sectionTime") or 0,
-                           (l.get("start") or {}).get("name"), (l.get("end") or {}).get("name"))
-                for l in it.get("legs") or []
-            ),
+    try:
+        return tuple(
+            TransitRoute(
+                _mins(it["totalTime"]),
+                int(_num(it.get("transferCount") or 0)),
+                # 지하철이 섞인 경로는 요금이 0으로 온다. 0원으로 보여 주지 않는다.
+                _opt(((it.get("fare") or {}).get("regular") or {}).get("totalFare")),
+                round_half_up(_num(it.get("totalWalkTime") or 0) / 60),
+                tuple(
+                    TransitLeg(l["mode"], l.get("route"), l.get("sectionTime") or 0,
+                               (l.get("start") or {}).get("name"), (l.get("end") or {}).get("name"))
+                    for l in it.get("legs") or []
+                ),
+            )
+            for it in its[:3]
         )
-        for it in its[:3]
-    )
+    except _BAD:
+        return None
 
 
 _MODE = {"WALK": "도보", "BUS": "버스", "SUBWAY": "지하철", "EXPRESSBUS": "고속버스", "TRAIN": "기차"}
