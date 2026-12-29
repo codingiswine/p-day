@@ -19,3 +19,16 @@ jobs:
       - uses: astral-sh/setup-uv@v6
       # ponytail: no API keys here on purpose; tests mock every external call (respx)
       - run: uv run --python 3.12 pytest -q
+
+  # 잠긴 의존성(uv.lock)에 알려진 취약점이 있으면 실패한다. 매일 도는 lotte.yml에서도 함께 본다.
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv export --frozen --no-hashes --no-emit-project --all-groups > /tmp/req.txt
+      - run: uvx pip-audit -r /tmp/req.txt --disable-pip --no-deps

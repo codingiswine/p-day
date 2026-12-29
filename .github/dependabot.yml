@@ -1,0 +1,11 @@
+# 의존성 보안 업데이트를 주마다 PR로 올린다. web/은 uv.lock, 워크플로는 액션 버전.
+version: 2
+updates:
+  - package-ecosystem: uv
+    directory: /web
+    schedule:
+      interval: weekly
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
