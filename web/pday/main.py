@@ -18,7 +18,7 @@ from .clients.tmap import describe, kakao_map_url
 from .deps import Deps, real_deps
 from .fmt import clock, grade, km, room, say_date, wait
 from .geo import haversine_km
-from .limits import daily_cap, per_ip
+from .limits import daily_cap, per_day, per_ip
 from .now import search_now
 from .search import Fix, Query, coords, find, search_form
 from .understand import MAX_TEXT, Llm, openai_llm, slots, to_ask, understand
@@ -52,6 +52,10 @@ def create_app(make_deps: Callable[[], Deps] | None = None, llm: Llm | None = No
     llm_cap = daily_cap(_env_int("TODAY_LLM_DAILY_CAP", 100))  # 공개 서버 비용 상한. 하루 최대 약 100회 × 800토큰
     search_limit = Depends(per_ip(_env_int("TODAY_SEARCH_PER_MIN", 20)))
     route_limit = Depends(per_ip(_env_int("TODAY_ROUTE_PER_MIN", 10)))
+    # IP별 제한과 별개로 서버 전체 하루 상한. 키가 남의 손에 쓰이거나 봇넷이 IP를 바꿔도 이 이상은 안 나간다.
+    search_cap = Depends(per_day(_env_int("TODAY_SEARCH_DAILY_CAP", 2000)))  # 카카오 장소 검색 + 롯데 조회
+    route_cap = daily_cap(_env_int("TODAY_ROUTE_DAILY_CAP", 300))  # TMAP 자동차·도보 2건씩, 무료 1,000건 안
+    transit_cap = daily_cap(_env_int("TODAY_TRANSIT_DAILY_CAP", 10))  # TMAP 대중교통 무료 한도
     route_cache: dict[str, tuple[float, dict]] = {}
 
     templates = Jinja2Templates(directory=BASE / "templates")
@@ -94,7 +98,7 @@ def create_app(make_deps: Callable[[], Deps] | None = None, llm: Llm | None = No
             example = ""
         return prompt(request, Query(example, "오늘", "19:00", ""))
 
-    @app.get("/today/movie", dependencies=[search_limit])
+    @app.get("/today/movie", dependencies=[search_limit, search_cap])
     async def movie_search(request: Request, movie: str = "", day: str = "", time: str = "",
                            place: str = "", lat: str = "", lng: str = ""):
         q = Query(_s(movie), _s(day), _s(time), _s(place), _s(lat), _s(lng))
@@ -108,7 +112,7 @@ def create_app(make_deps: Callable[[], Deps] | None = None, llm: Llm | None = No
         return page(request, "result.html", q=q, result=result)
 
     # 첫 화면 맨 위 "지금 볼 수 있는 영화!!"(귀찮아 모드). 위치만 쓴다.
-    @app.get("/today/now", dependencies=[search_limit])
+    @app.get("/today/now", dependencies=[search_limit, search_cap])
     async def now_search(request: Request, movie: str = "", day: str = "", time: str = "",
                          place: str = "", lat: str = "", lng: str = ""):
         q = Query(_s(movie), _s(day), _s(time), _s(place), _s(lat), _s(lng))
@@ -123,7 +127,7 @@ def create_app(make_deps: Callable[[], Deps] | None = None, llm: Llm | None = No
         return page(request, "now.html", q=q, picks=result)
 
     # 문장 입력. LLM은 문장을 칸 값으로 바꾸는 데만 한 번 쓴다. 문장과 좌표는 로그에 남기지 않는다.
-    @app.get("/today/ask", dependencies=[search_limit])
+    @app.get("/today/ask", dependencies=[search_limit, search_cap])
     async def ask(request: Request, text: str = ""):
         text = text[:MAX_TEXT]
         if not text.strip():
@@ -162,10 +166,13 @@ def create_app(make_deps: Callable[[], Deps] | None = None, llm: Llm | None = No
         now = time.monotonic()
         if (hit := route_cache.get(key)) and now - hit[0] < ROUTE_TTL:
             return hit[1]
+        kakao = kakao_map_url(f"롯데시네마 {cinema.name}", cinema)
+        if not route_cap():  # 하루 상한을 넘으면 TMAP을 부르지 않고 카카오맵 링크만 준다
+            return {"car": None, "walk": None, "near": False, "transit": None, "kakaoUrl": kakao}
         car, walk = await asyncio.gather(deps.car(a, cinema), deps.walk(a, cinema))
         # 걸어서 15분 안이면 대중교통을 묻지 않는다. TMAP도 가까우면 결과를 주지 않고, 무료 한도도 아낀다.
         near = walk is not None and walk.minutes <= 15
-        transit = None if near else await deps.transit(a, cinema)
+        transit = None if near or not transit_cap() else await deps.transit(a, cinema)
         body = {
             "car": car and {"minutes": car.minutes, "km": car.km, "taxiFare": car.taxi_fare},
             "walk": walk and {"minutes": walk.minutes, "km": walk.km},
@@ -175,7 +182,7 @@ def create_app(make_deps: Callable[[], Deps] | None = None, llm: Llm | None = No
                  "walkMinutes": t.walk_minutes, "steps": describe(t.legs, f"롯데시네마 {cinema.name}")}
                 for t in transit
             ] if transit else None,
-            "kakaoUrl": kakao_map_url(f"롯데시네마 {cinema.name}", cinema),
+            "kakaoUrl": kakao,
         }
         for k in [k for k, v in route_cache.items() if now - v[0] >= ROUTE_TTL]:
             del route_cache[k]

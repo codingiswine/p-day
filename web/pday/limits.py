@@ -47,3 +47,14 @@ def daily_cap(max_calls: int) -> Callable[[], bool]:
         return state["used"] <= max_calls
 
     return take
+
+
+def per_day(max_calls: int):
+    """서버 전체 하루 상한. IP를 바꿔 가며 부르는 봇넷도 이 이상은 외부 API를 못 쓴다."""
+    take = daily_cap(max_calls)
+
+    def dependency() -> None:
+        if not take():
+            raise HTTPException(429, "오늘 이용량이 많아 검색을 멈췄어요. 내일 다시 시도해 주세요.")
+
+    return dependency

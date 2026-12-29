@@ -216,3 +216,44 @@ def test_home_example_skips_special_hall_title():
     home = LotteHome(HOME.cinemas, (Movie("9", "(인피니티비전)듄: 파트 3"), Movie("77", "듄: 파트 3")), HOME.dates)
     r = client(fake_deps(home, seqs=seqs, places=PLACES, now=NOW)).get("/")
     assert 'value="듄: 파트 3"' in r.text
+
+
+def test_search_daily_cap_across_all_ips(monkeypatch):
+    # IP별 제한은 IP를 바꿔 가며 부르는 봇넷을 못 막는다. 서버 전체 하루 상한이 카카오·롯데 호출을 막는다.
+    monkeypatch.setenv("TODAY_SEARCH_DAILY_CAP", "2")
+    c = client()
+    assert c.get("/today/movie", params=Q).status_code == 200
+    assert c.get("/today/now", params={"place": "충장로"}).status_code == 200
+    r = c.get("/today/movie", params=Q)
+    assert r.status_code == 429 and "내일" in r.text
+
+
+def far_route_client(calls):
+    async def car(a, b):
+        calls.append("car")
+        return CarRoute(20, 8.0, 12000)
+
+    async def walk(a, b):
+        calls.append("walk")
+        return WalkRoute(90, 7.0)
+
+    async def transit(a, b):
+        calls.append("transit")
+        return ()
+
+    d = fake_deps(HOME, seqs=seqs, places=PLACES, now=NOW)
+    d = d.__class__(d.home, d.seqs, d.geocode, car, walk, transit, d.now)
+    return TestClient(create_app(make_deps=lambda: d))
+
+
+def test_route_daily_caps_fall_back_to_kakao_link(monkeypatch):
+    monkeypatch.setenv("TODAY_ROUTE_DAILY_CAP", "2")
+    monkeypatch.setenv("TODAY_TRANSIT_DAILY_CAP", "1")  # TMAP 대중교통 무료 한도(하루 10건)를 넘기지 않는다
+    calls = []
+    c = far_route_client(calls)
+    p = {"flat": "35.10", "flng": "126.90", "tlat": "35.148", "tlng": "126.915"}
+    for i in range(3):
+        body = c.get("/today/route", params={**p, "flat": f"35.1{i}"}).json()
+        assert "kakaoUrl" in body
+    assert calls == ["car", "walk", "transit", "car", "walk"]  # 2번째는 대중교통 상한, 3번째는 길 찾기 상한
+    assert body["car"] is None and body["walk"] is None and body["transit"] is None
