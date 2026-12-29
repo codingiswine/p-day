@@ -62,12 +62,18 @@ def create_app(make_deps: Callable[[], Deps] | None = None, llm: Llm | None = No
     )
     app.mount("/static", StaticFiles(directory=BASE / "static"), name="static")
 
+    # 인라인 스크립트·스타일이 없어서 자기 사이트와 구글 폰트만 허용한다. 화면 주입이 생겨도 남의 스크립트는 못 돈다.
+    CSP = ("default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; "
+           "font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; "
+           "object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'")
+
     @app.middleware("http")
     async def security_headers(request: Request, call_next):
         response = await call_next(request)
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["X-Frame-Options"] = "DENY"
         response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+        response.headers["Content-Security-Policy"] = CSP
         return response
 
     def page(request: Request, name: str, status_code: int = 200, **ctx):

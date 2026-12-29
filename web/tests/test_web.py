@@ -48,6 +48,8 @@ def test_home_page():
     assert r.text.index("지금 볼 수 있는 영화!!") < r.text.index("색칠된 칸을 눌러")
     assert r.headers["x-frame-options"] == "DENY"
     assert r.headers["x-content-type-options"] == "nosniff"
+    csp = r.headers["content-security-policy"]
+    assert "script-src 'self'" in csp and "unsafe-inline" not in csp and "frame-ancestors 'none'" in csp
 
 
 def test_movie_result():
