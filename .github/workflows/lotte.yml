@@ -22,10 +22,10 @@ jobs:
       run:
         working-directory: web
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
       - run: uv run --python 3.12 pytest -q tests/test_lotte_live.py
         env:
           LOTTE_LIVE: "1"
       # 새 취약점은 코드를 안 바꿔도 생기므로 매일 한 번 더 본다.
-      - run: uv export --frozen --no-hashes --no-emit-project --all-groups > /tmp/req.txt && uvx pip-audit -r /tmp/req.txt --disable-pip --no-deps
+      - run: uv export --frozen --no-hashes --no-emit-project --all-groups > /tmp/req.txt && uvx pip-audit@2.10.1 -r /tmp/req.txt --disable-pip --no-deps

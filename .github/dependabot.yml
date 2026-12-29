@@ -1,11 +1,16 @@
-# 의존성 보안 업데이트를 주마다 PR로 올린다. web/은 uv.lock, 워크플로는 액션 버전.
+# 의존성 보안 업데이트를 주마다 PR로 올린다. web/은 uv.lock, 워크플로는 액션 버전(커밋 SHA로 고정).
+# 새 버전은 7일 지난 뒤에만 올린다. 탈취된 계정이 올린 악성 버전은 보통 며칠 안에 내려간다.
 version: 2
 updates:
   - package-ecosystem: uv
     directory: /web
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
