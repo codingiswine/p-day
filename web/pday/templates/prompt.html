@@ -3,7 +3,7 @@
 {% macro invalid(name) %}{% if fix and fix.field == name %} aria-invalid="true" aria-describedby="fix"{% endif %}{% endmacro %}
 <main class="ask">
   {% set now_fix = fix and fix.field == 'now' %}
-  <form id="now" class="now-cta" action="/today/now" method="get" autocomplete="off" novalidate>
+  <form id="now"{% if stage %} data-last="stage"{% endif %} class="now-cta" action="/today/now" method="get" autocomplete="off" novalidate>
     <button class="primary" type="submit" data-now>지금 볼 수 있는 영화!!</button>
     <button class="primary" type="submit" formaction="/today/stage" data-stage>지금 볼 수 있는 공연!!</button>
     <span class="now-hint"{% if now_fix %} hidden{% endif %}>위치만 채우면 지금 출발해서 볼 수 있는 가장 빠른 영화나 공연을 찾아요.</span>
@@ -33,7 +33,7 @@
   </form>
   {% if fix and fix.field == 'text' %}<div class="fix" id="fix" role="alert">{{ fix.message }}</div>{% endif %}
   <h1>또는 색칠된 칸을 눌러 바꿔 보세요</h1>
-  <form id="ask" action="/today/movie" method="get" autocomplete="off" novalidate>
+  <form id="ask"{% if stage %} data-last="stage"{% endif %} action="/today/movie" method="get" autocomplete="off" novalidate>
     <div class="sentence">
       <div class="row">
         <input class="slot movie" aria-label="영화 이름" name="movie" value="{{ q.movie }}" placeholder="아무"{{ invalid('movie') }}>

@@ -114,6 +114,7 @@ def test_stage_not_ready_or_down_keeps_movies_alive():
 def test_ask_back_stays_on_stage():
     c = web(deps(show(), places={"혜화": Ambiguous(("서울 혜화", "부산 혜화"))}))
     assert 'data-fill="now" data-kind="stage" data-value="서울 혜화"' in c.get("/today/stage", params={"place": "혜화"}).text
+    assert 'id="now" data-last="stage"' in c.get("/today/stage", params={"place": "혜화"}).text  # 엔터도 공연 찾기로
     html = c.get("/today/stage", params={"place": "혜화", "day": "오늘", "time": "19:00"}).text
     assert 'data-fill="place" data-kind="stage" data-value="서울 혜화"' in html
 

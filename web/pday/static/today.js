@@ -23,6 +23,17 @@
     );
   };
 
+  // 칸에서 엔터를 치면 브라우저는 첫 버튼(영화)을 누른 것으로 친다. 공연을 찾던 중이면 공연 버튼으로 보낸다.
+  var stageButton = function (f) { return [].find.call(f.elements, function (x) { return 'stage' in x.dataset; }); };
+  document.querySelectorAll('#now, #ask').forEach(function (f) {
+    f.addEventListener('submit', function (e) { if (e.submitter) f.dataset.last = 'stage' in e.submitter.dataset ? 'stage' : ''; });
+    f.addEventListener('keydown', function (e) {
+      if (e.key !== 'Enter' || e.isComposing || e.target.tagName !== 'INPUT' || f.dataset.last !== 'stage') return;
+      e.preventDefault();
+      f.requestSubmit(stageButton(f));
+    });
+  });
+
   // 지금 볼 수 있는 영화: 위치가 없으면 버튼 바로 옆에 위치 칸을 연다.
   var now = $('#now');
   if (now) {
@@ -138,7 +149,7 @@
       target.elements[name].value = b.dataset.value;
       if (name === 'place') { target.elements.lat.value = ''; target.elements.lng.value = ''; }
       // 공연 찾기에서 되물었으면 공연 찾기 버튼으로 다시 보낸다.
-      target.requestSubmit(b.dataset.kind === 'stage' ? [].find.call(target.elements, function (x) { return 'stage' in x.dataset; }) : undefined);
+      target.requestSubmit(b.dataset.kind === 'stage' ? stageButton(target) : undefined);
     });
   });
 
