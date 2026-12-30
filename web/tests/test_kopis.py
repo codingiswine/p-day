@@ -52,6 +52,15 @@ async def test_list_detail_venue_become_performances():
     assert len(await run({"FC1": a.venue})) == 2 and venue.call_count == 1
 
 
+@respx.mock
+async def test_children_shows_are_left_out_by_flag_not_by_age():
+    respx.get(f"{URL}/pblprfr").respond(text=xml("<mt20id>PF1</mt20id>", "<mt20id>PF2</mt20id>"))
+    respx.get(f"{URL}/pblprfr/PF1").respond(text=xml(detail("PF1", "FC9") + "<child>Y</child>"))
+    respx.get(f"{URL}/pblprfr/PF2").respond(text=xml(detail("PF2") + "<child>N</child><prfage>12개월 이상</prfage>"))
+    respx.get(f"{URL}/prfplc/FC1").respond(text=xml(VENUE))  # FC9를 물으면 respx가 실패시킨다
+    assert [p.id for p in await run()] == ["PF2"]
+
+
 def test_bad_bodies():
     with pytest.raises(KopisError, match="02"):  # 키가 틀려도 HTTP 200으로 온다
         parse(xml("<returncode>02</returncode>").encode())

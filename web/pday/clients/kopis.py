@@ -86,7 +86,7 @@ def to_performance(row: ET.Element, venue: Venue) -> Performance:
 
 async def fetch(client: httpx.AsyncClient, first: str, last: str, known: dict[str, Venue],
                 allow: Callable[[], bool], gap: float = GAP) -> tuple[Performance, ...]:
-    """first~last("YYYY-MM-DD")에 걸리는 전국 공연. known에 있는 공연장은 다시 묻지 않는다."""
+    """first~last("YYYY-MM-DD")에 걸리는 전국 공연(어린이 공연 제외). known에 있는 공연장은 다시 묻지 않는다."""
     key = os.environ.get("KOPIS_API_KEY") or ""
     slots, turn = asyncio.Semaphore(PARALLEL), asyncio.Lock()
     last_start = 0.0
@@ -125,7 +125,8 @@ async def fetch(client: httpx.AsyncClient, first: str, last: str, known: dict[st
         ids.update((_text(r, "mt20id"), None) for r in rows)
         if len(rows) < PAGE:
             break
-    details = await get_all([f"pblprfr/{i}" for i in ids])
+    # 어린이 공연은 뺀다. 관람 연령으로 거르면 난타("12개월 이상")처럼 어른도 보는 공연까지 빠져서 KOPIS의 아동 표시만 쓴다.
+    details = [d for d in await get_all([f"pblprfr/{i}" for i in ids]) if _text(d, "child") != "Y"]
     missing = {_text(d, "mt10id") for d in details} - known.keys() - {""}
     venues = {**known, **{v.id: v for r in await get_all([f"prfplc/{i}" for i in sorted(missing)]) if (v := to_venue(r))}}
     out = tuple(to_performance(d, venues[v]) for d in details if (v := _text(d, "mt10id")) in venues)

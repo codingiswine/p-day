@@ -17,7 +17,7 @@
 {% elif not result.picks %}
   <section class="best">
     <h1>그 시간엔<br>볼 수 있는 공연이 없어요</h1>
-    <p>20km 안에서 다음 날까지 찾았어요. 날짜나 시간, 위치를 바꿔 보세요.</p>
+    <p>20km 안에서 다음 날까지 찾았어요(어린이 공연 제외). 날짜나 시간, 위치를 바꿔 보세요.</p>
     <div class="actions"><a class="primary" href="{{ back }}">문장 고치기</a></div>
   </section>
 {% else %}
@@ -52,7 +52,7 @@
     </li>
     {% endfor %}
   </ol>
-  <p class="sub">남은 자리는 예매처에서 확인해 주세요. 표를 받을 시간 20분을 두고 골랐어요.</p>
+  <p class="sub">남은 자리는 예매처에서 확인해 주세요. 표를 받을 시간 20분을 두고 골랐고, 어린이 공연은 뺐어요.</p>
 {% endif %}
   <p class="sub">공연 정보 출처: {{ kopis_source }}</p>
 </main>
