@@ -1,0 +1,59 @@
+{% extends "_base.html" %}
+{% block title %}볼 수 있는 공연 · P의 하루{% endblock %}
+{% block main %}
+{% set back = '/?' ~ ({'movie': q.movie, 'day': q.day, 'time': clock(q.time), 'place': q.place}|urlencode) %}
+{% set is_range = '~' in q.time or '부터' in q.time %}
+<main class="answer">
+  <div class="recap">
+    <p>공연을 <span class="chip time">{% if q.day or q.time %}{{ q.day or '오늘' }} {{ clock(q.time) }}</span> {{ ('사이에' if is_range else '이후에') if q.time }}{% else %}지금</span> 출발해서{% endif %} <span class="chip place">{{ q.place or '현재 위치' }}</span> 근처에서</p>
+    <a href="{{ back }}">문장 고치기</a>
+  </div>
+{% if result is none %}
+  <section class="best">
+    <h1>공연 정보를<br>보여 드리지 못했어요</h1>
+    <p>{{ message }}</p>
+    <div class="actions"><a class="primary" href="">다시 시도</a></div>
+  </section>
+{% elif not result.picks %}
+  <section class="best">
+    <h1>그 시간엔<br>볼 수 있는 공연이 없어요</h1>
+    <p>20km 안에서 다음 날까지 찾았어요. 날짜나 시간, 위치를 바꿔 보세요.</p>
+    <div class="actions"><a class="primary" href="{{ back }}">문장 고치기</a></div>
+  </section>
+{% else %}
+  <section class="best">
+    <h1>가까운 곳에서<br>볼 수 있는 공연이에요</h1>
+    {% if result.note %}<p class="note">{{ result.note }}</p>{% endif %}
+  </section>
+  <ol class="now-list">
+    {% for p in result.picks %}{% set s = p.show %}
+    <li>
+      <div>
+        <h2><span class="chip movie">{{ s.name }}</span></h2>
+        <p>{{ s.genre }} · {{ s.venue.name }} · <span class="chip time">{{ say_date(p.date) }} {{ p.start }}</span></p>
+        <p class="sub">{% if s.runtime %}{{ s.runtime }} · {% endif %}{% if s.age %}{{ s.age }} · {% endif %}{{ km(p.km) }} · {% if p.travel.mode == 'car' %}차로{% else %}걸어서{% endif %} 약 {{ p.travel.minutes }}분(거리로 어림한 값)</p>
+        {% if s.price %}<p class="sub">{{ s.price }}</p>{% endif %}
+        {% if p.holiday %}<p class="sub">공휴일이라 시간이 다를 수 있어요. 예매처에서 확인해 주세요.</p>{% endif %}
+        <div class="way" id="way-{{ loop.index }}" hidden>
+          <div class="tabs" role="tablist">
+            <button type="button" role="tab" data-mode="transit" aria-selected="true">대중교통</button>
+            <button type="button" role="tab" data-mode="car" aria-selected="false">자동차</button>
+            <button type="button" role="tab" data-mode="walk" aria-selected="false">도보</button>
+          </div>
+          <div class="way-body" role="tabpanel" aria-live="polite"><p class="sub">길을 찾고 있어요…</p></div>
+        </div>
+      </div>
+      <div class="actions">
+        {% for name, url in s.links[:3] %}<a class="{{ 'primary' if loop.first else 'ghost' }}" href="{{ url }}" target="_blank" rel="noopener noreferrer">{{ name }}에서 예매</a>{% else %}<span class="sub">예매 링크가 없어요</span>{% endfor %}
+        <button type="button" class="ghost" data-way aria-controls="way-{{ loop.index }}" aria-expanded="false"
+          data-name="{{ s.venue.name }}" data-flat="{{ result.origin.lat }}" data-flng="{{ result.origin.lng }}"
+          data-tlat="{{ s.venue.lat }}" data-tlng="{{ s.venue.lng }}">가는 길 보기</button>
+      </div>
+    </li>
+    {% endfor %}
+  </ol>
+  <p class="sub">남은 자리는 예매처에서 확인해 주세요. 표를 받을 시간 20분을 두고 골랐어요.</p>
+{% endif %}
+  <p class="sub">공연 정보 출처: {{ kopis_source }}</p>
+</main>
+{% endblock %}

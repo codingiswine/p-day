@@ -5,10 +5,8 @@ from dataclasses import dataclass
 
 from .deps import Deps
 from .geo import SPARE, Travel, estimate_travel, haversine_km  # noqa: F401 (Travel: 테스트가 여기서 가져옴)
-from .models import Point
 from .rules import Show
-from .models import Ambiguous
-from .search import NEED_PLACE, PLACE_NOT_FOUND, Fix, coords, which_place
+from .search import Fix, resolve_origin
 from .when import to_min
 
 THEATERS = 3
@@ -27,16 +25,9 @@ async def search_now(place: str, lat: str, lng: str, deps: Deps) -> Fix | list[N
     """맨 앞은 가장 가까운 극장에서 지금 출발해 볼 수 있는 가장 빠른 회차.
     그 뒤로 시간이 빠듯할 때 고를 회차를 더 붙인다: 가까운 극장 3곳에서 그보다 늦게 시작하는 회차, 시작이 빠른 순.
     볼 수 있는 회차가 없으면 빈 목록."""
-    origin = coords(lat, lng)
-    if origin is None:
-        if not place.strip():
-            return Fix("place", NEED_PLACE)
-        p = await deps.geocode(place.strip())
-        if p is None:
-            return Fix("place", PLACE_NOT_FOUND)
-        if isinstance(p, Ambiguous):
-            return which_place(place.strip(), p)
-        origin = Point(p.lat, p.lng)
+    origin = await resolve_origin(place, lat, lng, deps)
+    if isinstance(origin, Fix):
+        return origin
 
     now = deps.now()
     now_min = now.hour * 60 + now.minute

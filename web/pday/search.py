@@ -68,6 +68,20 @@ def coords(lat: str, lng: str) -> Point | None:
     return p if ok else None
 
 
+async def resolve_origin(place: str, lat: str, lng: str, deps: Deps) -> Point | Fix:
+    """현재 위치 좌표가 있으면 그것, 없으면 위치 글자를 좌표로 바꾼다."""
+    if (origin := coords(lat, lng)) is not None:
+        return origin
+    if not place.strip():
+        return Fix("place", NEED_PLACE)
+    p = await deps.geocode(place.strip())
+    if p is None:
+        return Fix("place", PLACE_NOT_FOUND)
+    if isinstance(p, Ambiguous):
+        return which_place(place.strip(), p)
+    return Point(p.lat, p.lng)
+
+
 async def search_form(q: Query, deps: Deps) -> Fix | Found:
     origin = coords(q.lat, q.lng)
     if not q.time.strip():

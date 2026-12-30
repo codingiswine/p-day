@@ -13,6 +13,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
+from .clients import kopis
 from .clients.lotte import cinema_url
 from .clients.tmap import describe, kakao_map_url
 from .deps import Deps, real_deps
@@ -21,6 +22,7 @@ from .geo import haversine_km
 from .limits import daily_cap, per_day, per_ip
 from .now import search_now
 from .search import Fix, Query, coords, find, search_form
+from .stage import Store, search_stage
 from .understand import MAX_TEXT, Llm, openai_llm, slots, to_ask, understand
 
 BASE = Path(__file__).parent
@@ -39,14 +41,21 @@ def _s(v: str) -> str:
 
 def create_app(make_deps: Callable[[], Deps] | None = None, llm: Llm | None = None) -> FastAPI:
     client = httpx.AsyncClient()
+    # 7일치가 700건 안팎이라 서버를 하루 두 번 다시 띄워도 넘지 않는 값. KOPIS 하루 한도는 공개된 수치가 없다.
+    kopis_cap = daily_cap(_env_int("KOPIS_DAILY_CAP", 2000))
+    store = Store(lambda first, last, known: kopis.fetch(client, first, last, known, kopis_cap))
 
     @asynccontextmanager
     async def lifespan(_app):
+        # 공연은 뒤에서 미리 받는다. 다 받기 전에도 영화는 바로 쓸 수 있다.
+        task = asyncio.create_task(store.keep_fresh()) if make_deps is None and os.environ.get("KOPIS_API_KEY") else None
         yield
+        if task:
+            task.cancel()
         await client.aclose()
 
     app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
-    make = make_deps or (lambda: real_deps(client))
+    make = make_deps or (lambda: real_deps(client, store.get))
     if llm is None and os.environ.get("OPENAI_API_KEY"):
         llm = openai_llm(os.environ.get("TODAY_MODEL") or "gpt-5.4-mini")
     llm_cap = daily_cap(_env_int("TODAY_LLM_DAILY_CAP", 100))  # 공개 서버 비용 상한. 하루 최대 약 100회 × 800토큰
@@ -61,6 +70,7 @@ def create_app(make_deps: Callable[[], Deps] | None = None, llm: Llm | None = No
     templates = Jinja2Templates(directory=BASE / "templates")
     templates.env.globals.update(
         clock=clock, km=km, wait=wait, say_date=say_date, grade=grade, room=room, cinema_url=cinema_url,
+        kopis_source=kopis.SOURCE,
         asset_v=int(time.time()),  # 서버를 다시 띄우면 브라우저가 CSS·JS를 새로 받는다
         legacy_url=os.environ.get("LEGACY_URL", "http://localhost:3000/movies"),
     )
@@ -83,8 +93,9 @@ def create_app(make_deps: Callable[[], Deps] | None = None, llm: Llm | None = No
     def page(request: Request, name: str, status_code: int = 200, **ctx):
         return templates.TemplateResponse(request, name, ctx, status_code=status_code)
 
-    def prompt(request: Request, q: Query, fix: Fix | None = None, text: str = ""):
-        return page(request, "prompt.html", q=q, fix=fix, text=text)
+    def prompt(request: Request, q: Query, fix: Fix | None = None, text: str = "", stage: bool = False):
+        # stage: 공연 찾기에서 되물었다. 후보를 고르면 공연 찾기로 다시 보낸다.
+        return page(request, "prompt.html", q=q, fix=fix, text=text, stage=stage)
 
     @app.get("/")
     async def home(request: Request, movie: str | None = None, day: str = "", time: str = "", place: str = ""):
@@ -126,6 +137,24 @@ def create_app(make_deps: Callable[[], Deps] | None = None, llm: Llm | None = No
             return prompt(request, q, Fix("now", result.message, result.options))
         return page(request, "now.html", q=q, picks=result)
 
+    # 공연 찾기. "지금 볼 수 있는 공연"은 위치만, 칸 입력은 날짜·시간까지 보낸다.
+    @app.get("/today/stage", dependencies=[search_limit, search_cap])
+    async def stage_search(request: Request, movie: str = "", day: str = "", time: str = "",
+                           place: str = "", lat: str = "", lng: str = ""):
+        q = Query(_s(movie), _s(day), _s(time), _s(place), _s(lat), _s(lng))
+        try:
+            result = await search_stage(q, make())
+        except Exception:
+            log.exception("stage failed")
+            return page(request, "stage.html", 502, q=q, result=None, message="위치 서비스가 잠시 응답하지 않아요. 잠시 뒤 다시 시도해 주세요.")
+        if result is None:
+            return page(request, "stage.html", 503, q=q, result=None, message="공연 정보를 준비하고 있어요. 1~2분 뒤 다시 시도해 주세요.")
+        if isinstance(result, Fix):
+            if not (q.day or q.time):
+                result = Fix("now", result.message, result.options)
+            return prompt(request, q, result, stage=True)
+        return page(request, "stage.html", q=q, result=result)
+
     # 문장 입력. LLM은 문장을 칸 값으로 바꾸는 데만 한 번 쓴다. 문장과 좌표는 로그에 남기지 않는다.
     @app.get("/today/ask", dependencies=[search_limit, search_cap])
     async def ask(request: Request, text: str = ""):
@@ -157,29 +186,35 @@ def create_app(make_deps: Callable[[], Deps] | None = None, llm: Llm | None = No
         if a is None or target is None:
             return bad
         deps = make()
-        # 도착지는 실제 롯데시네마 지점이어야 하고, 이름도 요청값이 아니라 지점 목록에서 가져온다.
-        cinema = next((c for c in (await deps.home()).cinemas if haversine_km(c, target) < 0.05), None)
-        if cinema is None or haversine_km(a, cinema) > ROUTE_MAX_KM:
+        # 도착지는 실제 롯데시네마 지점이나 받아 둔 공연장이어야 하고, 이름도 요청값이 아니라 그 목록에서 가져온다.
+        known = [(p.venue.name, p.venue) for p in deps.stages() or ()]
+        try:
+            known += [(f"롯데시네마 {c.name}", c) for c in (await deps.home()).cinemas]
+        except Exception:
+            log.warning("cinema list failed")  # 공연장 길 찾기는 롯데와 상관없이 된다
+        # 한 건물에 극장과 공연장이 같이 있기도 해서 가장 가까운 것을 고른다.
+        name, goal = min(known, key=lambda x: haversine_km(x[1], target), default=("", None))
+        if goal is None or haversine_km(goal, target) >= 0.05 or haversine_km(a, goal) > ROUTE_MAX_KM:
             return bad
 
-        key = f"{cinema.id}|{a.lat:.3f}|{a.lng:.3f}"
+        key = f"{goal.id}|{a.lat:.3f}|{a.lng:.3f}"
         now = time.monotonic()
         if (hit := route_cache.get(key)) and now - hit[0] < ROUTE_TTL:
             return hit[1]
-        kakao = kakao_map_url(f"롯데시네마 {cinema.name}", cinema)
+        kakao = kakao_map_url(name, goal)
         if not route_cap():  # 하루 상한을 넘으면 TMAP을 부르지 않고 카카오맵 링크만 준다
             return {"car": None, "walk": None, "near": False, "transit": None, "kakaoUrl": kakao}
-        car, walk = await asyncio.gather(deps.car(a, cinema), deps.walk(a, cinema))
+        car, walk = await asyncio.gather(deps.car(a, goal), deps.walk(a, goal))
         # 걸어서 15분 안이면 대중교통을 묻지 않는다. TMAP도 가까우면 결과를 주지 않고, 무료 한도도 아낀다.
         near = walk is not None and walk.minutes <= 15
-        transit = None if near or not transit_cap() else await deps.transit(a, cinema)
+        transit = None if near or not transit_cap() else await deps.transit(a, goal)
         body = {
             "car": car and {"minutes": car.minutes, "km": car.km, "taxiFare": car.taxi_fare},
             "walk": walk and {"minutes": walk.minutes, "km": walk.km},
             "near": near,
             "transit": [
                 {"minutes": t.minutes, "transfers": t.transfers, "fare": t.fare,
-                 "walkMinutes": t.walk_minutes, "steps": describe(t.legs, f"롯데시네마 {cinema.name}")}
+                 "walkMinutes": t.walk_minutes, "steps": describe(t.legs, name)}
                 for t in transit
             ] if transit else None,
             "kakaoUrl": kakao,

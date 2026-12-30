@@ -52,3 +52,26 @@ class LotteHome:
     cinemas: tuple[Cinema, ...]
     movies: tuple[Movie, ...]
     dates: tuple[str, ...]  # "YYYY-MM-DD"
+
+
+@dataclass(frozen=True)
+class Venue:
+    id: str  # KOPIS 시설 ID "FC001431"
+    name: str
+    lat: float
+    lng: float
+
+
+@dataclass(frozen=True)
+class Performance:
+    id: str  # KOPIS 공연 ID "PF132236"
+    name: str
+    genre: str
+    venue: Venue
+    first_day: str  # "YYYY-MM-DD"
+    last_day: str
+    schedule: str  # "화요일 ~ 금요일(20:00), 토요일(15:00,19:00)"
+    runtime: str = ""
+    price: str = ""
+    age: str = ""
+    links: tuple[tuple[str, str], ...] = ()  # (예매처 이름, 주소)

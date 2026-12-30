@@ -44,8 +44,9 @@
         status.textContent = '지금 위치를 적거나 현재 위치로 채운 뒤 다시 눌러 주세요.';
         return;
       }
-      busy(now.querySelector('[data-now]'), '찾는 중…');
-      status.textContent = '지금 출발해서 볼 수 있는 영화를 찾고 있어요.';
+      var stage = e.submitter && 'stage' in e.submitter.dataset;
+      busy(e.submitter || now.querySelector('[data-now]'), '찾는 중…');
+      status.textContent = '지금 출발해서 볼 수 있는 ' + (stage ? '공연을' : '영화를') + ' 찾고 있어요.';
     });
   }
 
@@ -122,8 +123,9 @@
         status.textContent = el.getAttribute('aria-label') + ' 칸을 채워 주세요.';
         return;
       }
-      busy(form.querySelector('[data-find]') || document.querySelector('button[data-find]'), '찾는 중…');
-      status.textContent = '가까운 극장의 시간표를 확인하고 있어요.';
+      var stage = e.submitter && 'stage' in e.submitter.dataset;
+      busy(e.submitter || document.querySelector('button[data-find]'), '찾는 중…');
+      status.textContent = stage ? '가까운 공연을 찾고 있어요.' : '가까운 극장의 시간표를 확인하고 있어요.';
     });
 
   }
@@ -135,7 +137,8 @@
       var name = b.dataset.fill === 'now' ? 'place' : b.dataset.fill;
       target.elements[name].value = b.dataset.value;
       if (name === 'place') { target.elements.lat.value = ''; target.elements.lng.value = ''; }
-      target.requestSubmit();
+      // 공연 찾기에서 되물었으면 공연 찾기 버튼으로 다시 보낸다.
+      target.requestSubmit(b.dataset.kind === 'stage' ? [].find.call(target.elements, function (x) { return 'stage' in x.dataset; }) : undefined);
     });
   });
 
