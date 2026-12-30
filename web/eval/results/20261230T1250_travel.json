@@ -1,0 +1,58 @@
+{
+ "run_at": "2026-12-30T12:50",
+ "pairs": 85,
+ "places": 20,
+ "tmap_calls": {
+  "car": 85,
+  "walk": 22,
+  "transit": 8
+ },
+ "spare_min": 5,
+ "vs_used_mode": {
+  "n": 84,
+  "short": 37,
+  "late": 6,
+  "diff_median": 0.0,
+  "diff_max": 17,
+  "diff_min": -14
+ },
+ "vs_used_mode_car": {
+  "n": 71,
+  "short": 28,
+  "late": 6,
+  "diff_median": -1,
+  "diff_max": 17,
+  "diff_min": -14
+ },
+ "vs_used_mode_walk": {
+  "n": 13,
+  "short": 9,
+  "late": 0,
+  "diff_median": 1,
+  "diff_max": 4,
+  "diff_min": -1
+ },
+ "walk_estimate_vs_tmap_walk": {
+  "n": 21,
+  "short": 10,
+  "late": 0,
+  "diff_median": 0,
+  "diff_max": 4,
+  "diff_min": -6
+ },
+ "car_estimate_vs_transit": {
+  "n": 7,
+  "short": 4,
+  "late": 2,
+  "diff_median": 1,
+  "diff_max": 9,
+  "diff_min": -4
+ },
+ "road_ratio_median": 1.3799519381561438,
+ "car_kmh_median": 20.37918181818182,
+ "car_extra_needed": {
+  "median": 4,
+  "max": 22,
+  "p90": 9
+ }
+}

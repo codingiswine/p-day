@@ -43,3 +43,14 @@ async def test_multi_scenarios_need_every_date_and_place():
             for v in sc["gold"][key] if len(sc["gold"][key]) > 1 else []:
                 partial = {**sc["gold"], key: [x for x in sc["gold"][key] if x != v]}
                 assert await sig(partial) != want, (sc["id"], key, v)
+
+
+def test_travel_compare_flags_short_and_late():
+    from eval.travel import compare, pick_spread, stats
+    assert compare(10, None) is None
+    assert compare(10, 10) == {"diff": 0, "short": False, "late": False}
+    assert compare(10, 15) == {"diff": 5, "short": True, "late": False}  # 여유 5분 안
+    assert compare(10, 16)["late"]
+    s = stats([compare(10, 8), compare(10, 16), compare(10, 12)])
+    assert (s["n"], s["short"], s["late"], s["diff_median"], s["diff_max"]) == (3, 2, 1, 2, 6)
+    assert [x["km"] for x in pick_spread([{"km": k} for k in (5, 1, 3, 2, 4)], 2)] == [1, 3]
