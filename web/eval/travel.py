@@ -20,7 +20,7 @@ from pathlib import Path
 import httpx
 
 from pday.deps import real_deps
-from pday.geo import SPARE, estimate_travel, haversine_km, round_half_up
+from pday.geo import CAR_KMH, SPARE, estimate_travel, haversine_km, round_half_up
 from pday.models import Ambiguous, Point
 
 from .picks import MAX_KM, PLACES
@@ -118,8 +118,8 @@ async def main() -> None:
                 ratios.append(car.km / pr["km"] if pr["km"] > 0.3 else None)
                 if car.km >= 1:
                     speeds.append(car.km / car.minutes * 60)
-                # 지금 식(도로 1.3배, 25km/h)에 무엇을 더해야 실제 자동차 시간이 되나
-                need_extra.append(car.minutes - round_half_up(pr["km"] * 1.3 / 25 * 60))
+                # 지금 식(도로 1.3배, CAR_KMH)에 무엇을 더해야 실제 자동차 시간이 되나
+                need_extra.append(car.minutes - round_half_up(pr["km"] * 1.3 / CAR_KMH * 60))
             actual = (walk.minutes if walk else None) if est.mode == "walk" else (car.minutes if car else None)
             c = compare(est.minutes, actual)
             if c:

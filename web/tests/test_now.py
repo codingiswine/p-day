@@ -33,7 +33,7 @@ def deps(table=SEQS, now=NOW, calls=None, places=PLACES):
 
 def test_estimate_travel():
     assert estimate_travel(0.5) == Travel("walk", 9, 9)
-    assert estimate_travel(3) == Travel("car", 14, 52)
+    assert estimate_travel(3) == Travel("car", 17, 52)  # 3×1.3=3.9km ÷ 20km/h = 12분 + 5
 
 
 async def test_main_is_nearest_theater_earliest_then_later_options():

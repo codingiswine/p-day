@@ -2,6 +2,7 @@ from dataclasses import dataclass
 from math import asin, cos, floor, radians, sin, sqrt
 
 SPARE = 5  # 도착해서 자리에 앉을 여유(분)
+CAR_KMH = 20  # 시내 차 속도. TMAP 85쌍 측정 중앙값 20.4km/h(eval/travel.py, 2026-12-30). 25면 차로 가는 71쌍 중 8쌍이 5분 넘게 늦었다
 
 
 def haversine_km(a, b) -> float:
@@ -31,4 +32,4 @@ def estimate_travel(km: float) -> Travel:
     walk = max(1, round_half_up(road / 4.5 * 60))
     if road <= 1.5:
         return Travel("walk", walk, walk)
-    return Travel("car", round_half_up(road / 25 * 60) + 5, walk)
+    return Travel("car", round_half_up(road / CAR_KMH * 60) + 5, walk)
